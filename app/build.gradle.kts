@@ -1,6 +1,6 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -49,11 +49,11 @@ android {
 }
 
 dependencies {
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
-    testImplementation("junit:junit:4.13.2")
-    compileOnly("io.github.libxposed:api:102.0.0")
-    implementation("io.github.libxposed:service:102.0.0")
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    testImplementation(libs.junit)
+    compileOnly(libs.libxposed.api)
+    implementation(libs.libxposed.service)
 }
 

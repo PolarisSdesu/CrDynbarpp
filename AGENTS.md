@@ -9,7 +9,7 @@ Xposed module (libXposed API 102, entry `DynbarModule` in `com.polariss.dynbarpp
 - One class: `gradlew.bat :app:testDebugUnitTest --tests "com.polariss.dynbarpp.MotionConfigTest"`
 - No CI, no git, lint release checks disabled. Unit tests are the only automated gate.
 
-Toolchain: Gradle 9.7.1 (wrapper), AGP 9.4.0, Kotlin 2.3.21 with compose plugin, Java 17, compileSdk 37 / minSdk 34 / targetSdk 36. Repos are declared only in `settings.gradle.kts` (`FAIL_ON_PROJECT_REPOS`); Aliyun mirrors are listed first on purpose — don't remove them.
+Toolchain: Gradle 9.7.1 (wrapper), AGP 9.5.3, Kotlin 2.5.0 with compose plugin, Java 17, compileSdk 37 / minSdk 34 / targetSdk 36. Versions are centralized in `gradle/libs.versions.toml`. Repos are declared only in `settings.gradle.kts` (`FAIL_ON_PROJECT_REPOS`); Aliyun mirrors are listed first on purpose — don't remove them. Configuration cache and build cache are enabled in `gradle.properties`.
 
 ## Architecture
 
