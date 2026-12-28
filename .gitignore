@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+
+# Kotlin
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Profiling
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ota-analysis: large ROM artifacts, regenerable via extract.py / trace.py
+ota-analysis/*.img
+ota-analysis/*.apk
+ota-analysis/trace/
