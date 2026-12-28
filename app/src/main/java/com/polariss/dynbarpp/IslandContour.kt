@@ -80,7 +80,7 @@ internal object IslandContour {
         // PrimaryCard owns the SpaceXxl inset around status/notification slots.
         // Consume it once, before invoking the nested card content.
         val primaryInset = ThreadLocal<Boolean>()
-        runCatching {
+        try {
             val primary = loader.loadClass("com.android.systemui.axdynamicbar.ui.compose.ExpandedIslandContentKt")
                 .declaredMethods.single { it.name == "PrimaryCard" && it.parameterCount == 5 }
             module.hook(primary).intercept { chain ->
@@ -93,8 +93,9 @@ internal object IslandContour {
                     if (previous == null) primaryInset.remove() else primaryInset.set(previous)
                 }
             }
+        } catch (_: Throwable) {
         }
-        runCatching { MediaLayout.install(module, loader, hideProgress) }
+        try { MediaLayout.install(module, loader, hideProgress) } catch (_: Throwable) { }
         val cardComposables = mapOf(
             "ExpandedMediaContentKt" to setOf("MediaCard", "MediaTransport-XO-JAsU", "TransportButton-pc5RIQQ"),
             "ExpandedSystemContentKt" to setOf(
@@ -114,7 +115,7 @@ internal object IslandContour {
             "ExpandedTorchContentKt" to setOf("TorchExpanded"),
         )
         cardComposables.forEach { (file, names) ->
-            runCatching {
+            try {
                 val content = loader.loadClass("com.android.systemui.axdynamicbar.ui.compose.$file")
                 content.declaredMethods.filter {
                     it.name in names && it.parameterTypes.takeLast(2).let { tail ->
@@ -140,6 +141,7 @@ internal object IslandContour {
                         }
                     }
                 }
+            } catch (_: Throwable) {
             }
         }
         // Only adjust the outermost inset. Preserve button and nested content spacing.

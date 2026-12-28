@@ -123,7 +123,12 @@ internal object MediaLayout {
                     runCatching { actions[index].invoke(model) }
                         .onFailure { android.util.Log.w("DynamicBar", "Media action failed: $index", it) }
                 }
-                player.seek = { time -> runCatching { seek.invoke(model, time) } }
+                player.seek = { time ->
+                    try {
+                        seek.invoke(model, time)
+                    } catch (_: Throwable) {
+                    }
+                }
                 unit
             }
             render(composer, factory, update)

@@ -16,10 +16,14 @@ android {
         versionName = "2.1.0"
     }
 
+    androidResources {
+        localeFilters += listOf("zh-rCN")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
-            isShrinkResources = false
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -35,6 +39,11 @@ android {
 
     lint {
         checkReleaseBuilds = false
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     packaging {

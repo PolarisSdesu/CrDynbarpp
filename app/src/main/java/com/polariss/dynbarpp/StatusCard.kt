@@ -11,6 +11,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import java.util.Locale
 import kotlin.math.roundToInt
 
 internal class StatusContent {
@@ -67,7 +68,7 @@ internal class StatusContent {
                         val readings = get("readings")
                         for ((key, unit) in listOf("currentMa" to "mA", "powerW" to "W", "voltageV" to "V", "temperatureC" to "°C")) {
                             val n = field(readings, key) as? Number ?: continue
-                            stats.add(if (unit == "mA") "%.0f mA".format(n.toFloat()) else "%.1f %s".format(n.toFloat(), unit))
+                            stats.add(if (unit == "mA") "%.0f mA".format(Locale.ROOT, n.toFloat()) else "%.1f %s".format(Locale.ROOT, n.toFloat(), unit))
                         }
                         for ((key, label) in listOf("leftBatteryLevel" to "L", "rightBatteryLevel" to "R", "caseBatteryLevel" to "▣")) {
                             if (get(key) != null) stats.add("$label " + text(key) + "%")

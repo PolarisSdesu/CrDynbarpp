@@ -122,7 +122,7 @@ internal object IslandSwipe {
             }
             readProgress(layer, block, gesture)
         }
-        runCatching {
+        try {
             val blur = loader.loadClass("androidx.compose.ui.draw.BlurKt\$blur\$1")
                 .getDeclaredConstructor(
                     float, float, Int::class.javaPrimitiveType,
@@ -137,6 +137,7 @@ internal object IslandSwipe {
                 val step = (amount * effects.size).roundToInt().coerceIn(0, effects.size)
                 if (step > 0) apply.invoke(effects[step - 1], layer)
             }
+        } catch (_: Throwable) {
         }
         module.hook(dispatch).intercept { chain ->
             val root = CameraPanel.panelView
@@ -180,7 +181,10 @@ internal object IslandSwipe {
                 val interactor = CameraPanel.panelInteractor
                 root.post {
                     if (CameraPanel.panelView === root && interactor != null) {
-                        runCatching { collapse.invoke(interactor) }
+                        try {
+                            collapse.invoke(interactor)
+                        } catch (_: Throwable) {
+                        }
                     }
                 }
             }
