@@ -12,7 +12,6 @@
     <string name="bouncy">高彈性</string>
     <string name="snappy">俐落</string>
     <string name="custom">自訂</string>
-    <string name="press">按壓回饋</string>
     <string name="gestures">展開卡片手勢</string>
     <string name="gesture_summary">橫滑清除卡片，向上滑動超過 50 dp 收合</string>
     <string name="fade">收合時先淡出內容</string>

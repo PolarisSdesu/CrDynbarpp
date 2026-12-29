@@ -12,7 +12,6 @@
     <string name="bouncy">弾む</string>
     <string name="snappy">軽快</string>
     <string name="custom">カスタム</string>
-    <string name="press">押したときの反応</string>
     <string name="gestures">展開したカードの操作</string>
     <string name="gesture_summary">横にスワイプしてカードを消し、上に 50 dp を超えてスワイプすると折りたたみます。</string>
     <string name="fade">折りたたむ前に内容をフェードアウト</string>

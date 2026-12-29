@@ -21,16 +21,15 @@ class MotionConfigTest {
     @Test fun changedMotionSettingsRefreshSprings() {
         listOf(
             current.copy(enableIosMotion = false), current.copy(enableFastCollapseFade = false),
-            current.copy(enablePressFeedback = false), current.copy(axisStagger = 0.02f),
+            current.copy(axisStagger = 0.02f),
             current.copy(openResponse = 0.41f), current.copy(closeResponse = 0.3f),
             current.copy(openDamping = 0.8f), current.copy(closeDamping = 0.9f),
         ).forEach { assertTrue(it.requiresMotionUpdate(current)) }
     }
 
-    @Test fun disabledMotionStillAllowsIndependentPressFeedback() {
+    @Test fun disabledMotionOnlyRestoresOnIosToggle() {
         val off = current.copy(enableIosMotion = false)
         assertFalse(off.copy(closeResponse = 0.3f).requiresMotionUpdate(off))
-        assertTrue(off.copy(enablePressFeedback = false).requiresMotionUpdate(off))
         assertTrue(current.requiresMotionUpdate(off))
     }
 

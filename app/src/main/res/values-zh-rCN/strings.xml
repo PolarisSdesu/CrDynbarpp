@@ -12,7 +12,6 @@
     <string name="bouncy">高弹</string>
     <string name="snappy">极速利落</string>
     <string name="custom">自定义</string>
-    <string name="press">按压反馈</string>
     <string name="gestures">展开卡片手势</string>
     <string name="gesture_summary">横滑沿用系统手势，上滑超过 50 dp 收起</string>
     <string name="fade">收起时先淡出内容</string>

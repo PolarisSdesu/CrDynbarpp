@@ -52,12 +52,6 @@ internal object IslandSwipe {
     private var resetGesture: () -> Unit = {}
     fun onPanelOpening() = resetGesture()
 
-    fun pressScale(from: Float, pressed: Boolean, fraction: Float): Float {
-        val target = if (pressed) 0.95f else 1f
-        val response = PillMotion.panelFade(fraction, !pressed)
-        return from + (target - from) * response
-    }
-
     private class Drag(root: View, event: MotionEvent) {
         val view = WeakReference(root)
         val startX = event.rawX
@@ -128,13 +122,9 @@ internal object IslandSwipe {
         val offsetX = callback.getDeclaredField("f\$2").apply { isAccessible = true }
         val readOffset = offsetX.type.getDeclaredMethod("getFloatValue")
         val pressState = loader.loadClass("androidx.compose.runtime.ParcelableSnapshotMutableFloatState")
-        val pressValue = pressState.getDeclaredConstructor(float).newInstance(1f)
         val preparation = pressState.getDeclaredConstructor(float).newInstance(1f)
         val readPress = pressState.getDeclaredMethod("getFloatValue")
         val writePress = pressState.getDeclaredMethod("setFloatValue", float)
-        var animator: ValueAnimator? = null
-        var pressing = false
-        var pressedCard: WeakReference<Any>? = null
         val active = AtomicBoolean(true)
         fun disable(error: Throwable) {
             if (active.getAndSet(false)) {
@@ -154,13 +144,9 @@ internal object IslandSwipe {
         }
         resetGesture = {
             restore?.cancel()
-            animator?.cancel()
-            pressing = false
-            pressedCard = null
             drag = null
             panelOwner = null
             setPreparation(1f)
-            if (active.get()) runCatching { writePress.invoke(pressValue, 1f) }.onFailure(::disable)
         }
         fun restorePanel(root: View) {
             val from = panelScale(root)
@@ -170,25 +156,6 @@ internal object IslandSwipe {
                 duration = 300L
                 interpolator = LinearInterpolator()
                 addUpdateListener { setPreparation(restorePreparation(from, it.animatedFraction)) }
-                start()
-            }
-        }
-        fun press(down: Boolean) {
-            if (pressing == down) return
-            pressing = down
-            animator?.cancel()
-            val from = runCatching { readPress.invoke(pressValue) as Float }
-                .onFailure(::disable).getOrNull() ?: return
-            if (!down && from == 1f) return
-            animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                startDelay = if (down) 15L else 0L
-                duration = if (down) 500L else 350L
-                interpolator = LinearInterpolator()
-                addUpdateListener {
-                    if (active.get()) runCatching {
-                        writePress.invoke(pressValue, pressScale(from, down, it.animatedFraction))
-                    }.onFailure(::disable)
-                }
                 start()
             }
         }
@@ -205,12 +172,7 @@ internal object IslandSwipe {
                 runCatching {
                     val instance = chain.thisObject
                     if (label.getInt(instance) == 1) {
-                        val card = checkNotNull(pointerX.get(instance))
-                        gesture.card = card
-                        if (config().enablePressFeedback) {
-                            pressedCard = WeakReference(card)
-                            press(true)
-                        }
+                        gesture.card = checkNotNull(pointerX.get(instance))
                     }
                 }.onFailure(::disable)
             }
@@ -228,21 +190,17 @@ internal object IslandSwipe {
                         }
                         panelOwner = WeakReference(root)
                         drag = Drag(root, event)
-                        press(false)
                     }
                     MotionEvent.ACTION_MOVE -> drag?.let {
                         it.update(event)
-                        if (maxOf(abs(it.dx), abs(it.dy)) > it.slop) {
-                            press(false)
-                            if (it.card != null && !it.horizontal && config().enableSwipePolish) {
-                                restore?.cancel()
-                                setPreparation(preparationScale(it.dx, it.dy,
-                                    root.resources.displayMetrics.density, it.slop.toFloat()))
-                            }
+                        if (maxOf(abs(it.dx), abs(it.dy)) > it.slop &&
+                            it.card != null && !it.horizontal && config().enableSwipePolish) {
+                            restore?.cancel()
+                            setPreparation(preparationScale(it.dx, it.dy,
+                                root.resources.displayMetrics.density, it.slop.toFloat()))
                         }
                     }
                     MotionEvent.ACTION_UP -> {
-                        press(false)
                         val gesture = drag ?: return@intercept chain.proceed()
                         gesture.update(event)
                         try {
@@ -262,7 +220,6 @@ internal object IslandSwipe {
                         }
                     }
                     MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
-                        press(false)
                         restorePanel(root)
                         drag = null
                     }
@@ -308,9 +265,6 @@ internal object IslandSwipe {
         }
         fun applyLayer(root: View, layer: Any, block: Any) {
             val card = offsetX.get(block)
-            // Every layer must observe the state so a newly pressed card redraws.
-            val currentPress = readPress.invoke(pressValue) as Float
-            val press = if (pressedCard?.get() === card) currentPress else 1f
             val gesture = drag
             if (config().enableSwipePolish && gesture?.view?.get() === root && gesture.card === card) {
                 if (readOffset.invoke(card) as Float != 0f) {
@@ -326,10 +280,6 @@ internal object IslandSwipe {
                     sy.invoke(layer, 1f)
                     return
                 }
-            }
-            if (press != 1f) {
-                sx.invoke(layer, press)
-                sy.invoke(layer, press)
             }
         }
         module.hook(callback.getDeclaredMethod("invoke", Any::class.java)).intercept { chain ->

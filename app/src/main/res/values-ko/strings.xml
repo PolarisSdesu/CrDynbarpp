@@ -12,7 +12,6 @@
     <string name="bouncy">탄력적</string>
     <string name="snappy">민첩</string>
     <string name="custom">사용자 설정</string>
-    <string name="press">누르기 효과</string>
     <string name="gestures">펼친 카드 제스처</string>
     <string name="gesture_summary">옆으로 밀어 카드를 닫고 위로 50 dp 넘게 밀어 접습니다.</string>
     <string name="fade">접기 전에 콘텐츠 서서히 숨기기</string>

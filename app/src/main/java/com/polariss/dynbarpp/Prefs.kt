@@ -69,7 +69,6 @@ data class DynbarConfig(
     val hideStatusBarMediaProgress: Boolean = true,
     val hideKeyguardMediaProgress: Boolean = true,
     val enableIosMotion: Boolean = true,
-    val enablePressFeedback: Boolean = true,
     val enableSwipePolish: Boolean = true,
     val enableFastCollapseFade: Boolean = true,
     val preset: MotionPreset = MotionPreset.MIUI_STANDARD,
@@ -84,7 +83,7 @@ data class DynbarConfig(
 
 // Progress and swipe settings are consumed directly by their hooks.
 internal fun DynbarConfig.requiresMotionUpdate(previous: DynbarConfig): Boolean {
-    if (enablePressFeedback != previous.enablePressFeedback || enableIosMotion != previous.enableIosMotion) return true
+    if (enableIosMotion != previous.enableIosMotion) return true
     if (!enableIosMotion) return false
     return enableFastCollapseFade != previous.enableFastCollapseFade ||
         openResponse != previous.openResponse || openDamping != previous.openDamping ||
@@ -99,7 +98,6 @@ object Prefs {
     const val KEY_HIDE_STATUS_PROGRESS = "hide_status_media_progress"
     const val KEY_HIDE_KEYGUARD_PROGRESS = "hide_keyguard_media_progress"
     const val KEY_ENABLE_IOS_MOTION = "enable_ios_motion"
-    const val KEY_ENABLE_PRESS_FEEDBACK = "enable_press_feedback"
     const val KEY_ENABLE_SWIPE_POLISH = "enable_swipe_polish"
     const val KEY_ENABLE_FAST_COLLAPSE_FADE = "enable_fast_collapse_fade"
     const val KEY_PRESET = "motion_preset"
@@ -124,7 +122,6 @@ object Prefs {
             hideStatusBarMediaProgress = prefs.getBoolean(KEY_HIDE_STATUS_PROGRESS, true),
             hideKeyguardMediaProgress = prefs.getBoolean(KEY_HIDE_KEYGUARD_PROGRESS, true),
             enableIosMotion = prefs.getBoolean(KEY_ENABLE_IOS_MOTION, true),
-            enablePressFeedback = prefs.getBoolean(KEY_ENABLE_PRESS_FEEDBACK, true),
             enableSwipePolish = prefs.getBoolean(KEY_ENABLE_SWIPE_POLISH, true),
             enableFastCollapseFade = prefs.getBoolean(KEY_ENABLE_FAST_COLLAPSE_FADE, true),
             preset = preset,
@@ -144,7 +141,6 @@ object Prefs {
             .putBoolean(KEY_HIDE_STATUS_PROGRESS, config.hideStatusBarMediaProgress)
             .putBoolean(KEY_HIDE_KEYGUARD_PROGRESS, config.hideKeyguardMediaProgress)
             .putBoolean(KEY_ENABLE_IOS_MOTION, config.enableIosMotion)
-            .putBoolean(KEY_ENABLE_PRESS_FEEDBACK, config.enablePressFeedback)
             .putBoolean(KEY_ENABLE_SWIPE_POLISH, config.enableSwipePolish)
             .putBoolean(KEY_ENABLE_FAST_COLLAPSE_FADE, config.enableFastCollapseFade)
             .putString(KEY_PRESET, config.preset.id)

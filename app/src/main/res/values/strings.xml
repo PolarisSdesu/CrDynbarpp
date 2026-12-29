@@ -12,7 +12,6 @@
     <string name="bouncy">Bouncy</string>
     <string name="snappy">Snappy</string>
     <string name="custom">Custom</string>
-    <string name="press">Press feedback</string>
     <string name="gestures">Expanded card gestures</string>
     <string name="gesture_summary">Swipe sideways to dismiss a card. Swipe up over 50 dp to collapse the island.</string>
     <string name="fade">Fade content before collapse</string>

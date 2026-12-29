@@ -9,15 +9,14 @@ import kotlin.math.roundToInt
 
 /**
  * Dynamically tunes crDroid Dynamic Bar's Compose SpringSpec & KeyframesSpec instances in
- * IslandMorphMotion and PressScaleKt so expand, tap-to-collapse, pill catch-rebound, and
- * press feedback follow the MIUI island transition timings.
+ * IslandMorphMotion so expand, tap-to-collapse, and pill catch-rebound follow the MIUI island
+ * transition timings.
  *
  * Original stock parameters are snapshotted on first apply so toggling off restores stock
  * immediately without restarting SystemUI.
  */
 object MotionHook {
     private const val MORPH_MOTION_CLASS = "com.android.systemui.axdynamicbar.shared.IslandMorphMotion"
-    private const val PRESS_SCALE_CLASS = "com.android.systemui.axdynamicbar.shared.PressScaleKt"
     private const val SPRING_SPEC_CLASS = "androidx.compose.animation.core.SpringSpec"
     private const val KEYFRAMES_SPEC_CLASS = "androidx.compose.animation.core.KeyframesSpec"
     private const val KEYFRAMES_BASE_CONFIG_CLASS = "androidx.compose.animation.core.KeyframesSpecBaseConfig"
@@ -29,9 +28,6 @@ object MotionHook {
 
     private val morphSpecs = mutableMapOf<String, Any>()
     private val stockMorphParams = mutableMapOf<String, SpringParams>()
-
-    private val pressSpecs = mutableMapOf<String, Any>()
-    private val stockPressParams = mutableMapOf<String, SpringParams>()
 
     private class PillRestore(
         val spec: Any,
@@ -61,7 +57,6 @@ object MotionHook {
             ensureInitialized(classLoader, logger)
             applyMorphMotion(config, logger)
             applyPillRestore(config, logger)
-            applyPressScale(config, logger)
         } catch (t: Throwable) {
             logger(Log.ERROR, "Failed to apply island motion specs", t)
         }
@@ -117,14 +112,6 @@ object MotionHook {
         }.onFailure {
             logger(Log.WARN, "Cannot initialize PillRestore, keeping ROM keyframes", it)
         }.getOrNull()
-        val pc = runCatching { classLoader.loadClass(PRESS_SCALE_CLASS) }.getOrNull()
-        if (pc != null) {
-            for (name in listOf("PressDownSpring", "ReleaseSpring")) {
-                val spec = getStaticObject(pc, name) ?: continue
-                pressSpecs[name] = spec
-                stockPressParams[name] = SpringParams(df.getFloat(spec), sf.getFloat(spec))
-            }
-        }
 
         initialized = true
     }
@@ -212,25 +199,6 @@ object MotionHook {
         }.onFailure {
             logger(Log.WARN, "Failed to update PillRestore keyframes", it)
         }
-    }
-
-    private fun applyPressScale(
-        config: DynbarConfig,
-        logger: (Int, String, Throwable?) -> Unit,
-    ) {
-        if (pressSpecs.isEmpty()) return
-
-        if (!config.enablePressFeedback) {
-            for ((name, spec) in pressSpecs) {
-                val stock = stockPressParams[name] ?: continue
-                writeSpring(spec, stock.damping, stock.stiffness)
-            }
-            return
-        }
-
-        pressSpecs["PressDownSpring"]?.let { writeSpringFromResponse(it, 0.5f, 1f) }
-        pressSpecs["ReleaseSpring"]?.let { writeSpringFromResponse(it, 0.35f, 0.95f) }
-        logger(Log.INFO, "Applied MIUI scale and release springs", null)
     }
 
     private fun updateMorph(name: String, response: Float, damping: Float) {

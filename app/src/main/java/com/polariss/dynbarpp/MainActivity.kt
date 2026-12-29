@@ -128,7 +128,6 @@ class MainActivity : ComponentActivity() {
                             Toggle(stringResource(R.string.expand), config.enableIosMotion, stringResource(R.string.expand_summary)) {
                                 config.copy(enableIosMotion = it)
                             }
-                            Toggle(stringResource(R.string.press), config.enablePressFeedback) { config.copy(enablePressFeedback = it) }
                             Toggle(stringResource(R.string.gestures), config.enableSwipePolish, stringResource(R.string.gesture_summary)) {
                                 config.copy(enableSwipePolish = it)
                             }

@@ -35,14 +35,6 @@ class IslandSwipeTest {
         }
     }
 
-    @Test fun interruptedPressReturnsFromCurrentScale() {
-        val middle = IslandSwipe.pressScale(1f, true, 0.25f)
-        assertTrue(middle in 0.95f..1f)
-        assertEquals(middle, IslandSwipe.pressScale(middle, false, 0f), 0f)
-        assertEquals(1f, IslandSwipe.pressScale(middle, false, 1f), 0f)
-        assertEquals(0.95f, IslandSwipe.pressScale(1f, true, 1f), 0f)
-    }
-
     @Test fun expandedHorizontalReleaseBelongsToRom() {
         assertTrue(IslandSwipe.shouldCollapseCard(20f, -176f, 3.5f))
         assertTrue(!IslandSwipe.shouldCollapseCard(200f, -176f, 3.5f))
