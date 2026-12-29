@@ -9,8 +9,6 @@ English | [简体中文](README.zh-CN.md)
 
 **Dynbar++** is an Xposed module for the crDroid Dynamic Bar (`com.android.systemui.axdynamicbar`). It adjusts the status-bar island, lock-screen island and expanded cards inside the SystemUI process, and ships a miuix-based Compose settings app. Configuration changes apply live — no SystemUI restart required.
 
-> 中文说明见 [README.zh-CN.md](README.zh-CN.md)。
-
 ## Features
 
 - **Progress hiding**: swipe left/right on the collapsed island to switch events, and hide the media progress bar on the status-bar and lock-screen islands independently.
