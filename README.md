@@ -1,17 +1,33 @@
 # Dynbar++
 
-Dynbar++ 是面向 crDroid Dynamic Bar 的 Xposed 模块。它在 SystemUI 中调整状态栏小岛、锁屏小岛及展开卡片的布局和交互，并提供基于 miuix 的设置界面。
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+![Android](https://img.shields.io/badge/Android-14%2B-3DDC84?logo=android&logoColor=white)
+![libXposed](https://img.shields.io/badge/libXposed-API%20102-3F51B5)
+![Target](https://img.shields.io/badge/target-crDroid%20Dynamic%20Bar-6E56CF)
+
+Dynbar++ 是面向 crDroid Dynamic Bar（`com.android.systemui.axdynamicbar`）的 Xposed 模块。它在 SystemUI 进程内调整状态栏小岛、锁屏小岛及展开卡片的布局和交互，并提供基于 miuix 的设置界面，配置改动实时生效、无需重启 SystemUI。
+
+> **Dynbar++** is an Xposed module that refines the crDroid Dynamic Bar island: hide media progress bars, iOS-style island motion and gestures, and media card enhancements — with a Compose settings app.
 
 ## 功能
 
-- 折叠态左右滑动切换事件，可分别隐藏状态栏和锁屏的媒体进度条。
-- 展开卡片支持按压反馈、横滑清理和上滑折叠。上滑超过 50 dp 后松手，面板回到小岛。
-- 媒体卡片始终显示播放进度，支持拖动定位、封面翻面和随封面取色的动态渐变。
-- 支持动画预设和自定义弹簧参数。远程配置连接后，设置可实时同步。
+- **进度条隐藏**：折叠态左右滑动切换事件，可分别隐藏状态栏和锁屏小岛的媒体进度条。
+- **手势**：展开卡片支持按压反馈、横滑清理和上滑折叠。上滑超过 50 dp 后松手，面板回到小岛。
+- **媒体卡片**：始终显示播放进度，支持拖动定位、封面翻面和随封面取色的动态渐变。
+- **小岛动效**：iOS 风格的连续形变、摄像头融合与内容淡入淡出，支持动画预设和自定义弹簧参数。
+- **胶囊图标**：自动检测通知胶囊中的深色图标并修正着色，避免其在黑色小岛上不可见。
 
-## 安装和适配
+模块通过 libXposed RemotePreferences 订阅配置变化，连接后设置实时同步。
 
-需要 Android 14 或更高版本、支持 libXposed API 102 的框架，以及带有 `com.android.systemui.axdynamicbar` 的 crDroid 系统。模块依赖 ROM 中的类名和 R8 合成分支，升级 ROM 后可能需要重新适配。
+## 环境要求
+
+- Android 14 或更高版本（minSdk 34）。
+- 支持 libXposed API 102 的 Xposed 框架（如 LSPosed）。
+- 带有 `com.android.systemui.axdynamicbar` 的 crDroid 系统。
+
+模块通过字符串名称解析 ROM 中的类和 R8 合成分支，ROM 升级后这些名称可能变化，需要重新适配。
+
+## 安装
 
 1. 安装 APK，在 Xposed 管理器中启用 Dynbar++，作用域选择系统界面（`com.android.systemui`）。
 2. 重启 SystemUI 或重启设备，让框架加载模块。设置页的重启按钮需要 Root 权限。
@@ -29,11 +45,18 @@ Dynbar++ 是面向 crDroid Dynamic Bar 的 Xposed 模块。它在 SystemUI 中�
 
 ## 源码结构
 
-- `app/src/main/java/com/polariss/dynbarpp/` 包含设置页、远程配置和 SystemUI Hook。入口为 `DynbarModule.kt`。
-- `app/src/main/resources/META-INF/xposed/` 声明模块入口、作用域和 API 版本。
-- `app/src/test/` 包含 JVM 单元测试。手势和界面效果需要在目标 ROM 上验证。
+- `app/src/main/java/com/polariss/dynbarpp/` — 设置页、远程配置和 SystemUI Hook，入口为 `DynbarModule.kt`。
+- `app/src/main/resources/META-INF/xposed/` — 模块入口、作用域和 API 版本声明。
+- `app/src/test/` — JVM 单元测试。手势和界面效果需要在目标 ROM 上验证。
+- `ota-analysis/` — 对 MIUI 灵动岛插件静态分析的参考资料（滑动阈值、方向映射、淡入淡出曲线）。
 
-排查加载问题时可使用 `adb logcat -s Dynbar++ LSPosedFramework`。
+## 排查
+
+模块 Hook 侧日志使用 `Dynbar++` 标签，失败时会自动降级并停用对应 Hook，不会导致 SystemUI 崩溃：
+
+```sh
+adb logcat -s Dynbar++ LSPosedFramework
+```
 
 ## 许可证
 
