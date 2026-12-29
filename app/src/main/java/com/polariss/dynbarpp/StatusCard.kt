@@ -3,9 +3,11 @@ package com.polariss.dynbarpp
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.*
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.service.notification.StatusBarNotification
 import android.text.TextUtils
 import android.view.Gravity
@@ -31,7 +33,7 @@ internal class StatusContent {
         private fun field(obj: Any?, key: String): Any? = obj?.javaClass?.declaredFields
             ?.firstOrNull { it.name == key }?.apply { isAccessible = true }?.get(obj)
 
-        fun from(kind: String, data: Any, model: Any?, send: (PendingIntent) -> Unit): StatusContent? {
+        fun from(kind: String, data: Any, model: Any?, strings: android.content.res.Resources, send: (PendingIntent) -> Unit): StatusContent? {
             fun get(key: String) = field(data, key)
             fun text(key: String) = get(key)?.toString().orEmpty()
             fun number(key: String) = (get(key) as? Number)?.toLong() ?: 0L
@@ -50,16 +52,16 @@ internal class StatusContent {
                 when (kind) {
                     "Hotspot" -> {
                         symbol = "wifi"
-                        title = "移动热点"
-                        detail = "已连接设备"
+                        title = strings.getString(R.string.hotspot)
+                        detail = strings.getString(R.string.connected_devices)
                         value = text("numDevices")
                         ring = 100
                         tint = 0xff79d7ff.toInt()
                     }
                     "Charging", "Bluetooth" -> {
                         val charging = kind == "Charging"
-                        title = if (!charging) text("deviceName") else if (get("isWireless") == true) "无线充电" else "充电中"
-                        detail = text(if (charging) "timeRemaining" else "deviceTypeLabel")
+                        title = if (!charging) text("deviceName") else if (get("isWireless") == true) strings.getString(R.string.wireless) else strings.getString(R.string.charging)
+                        detail = if (charging) text("timeRemaining") else strings.getString(R.string.connected)
                         symbol = if (charging) "bolt" else "ᛒ"
                         icon = get("deviceImage") as? Drawable ?: get("deviceIcon") as? Drawable
                         ring = number(if (charging) "level" else "batteryLevel").toInt()
@@ -77,22 +79,22 @@ internal class StatusContent {
                     "Vpn" -> {
                         symbol = "VPN"
                         title = "VPN"
-                        detail = if (get("isValidated") == true) "已连接" else "正在验证"
+                        detail = if (get("isValidated") == true) strings.getString(R.string.connected) else strings.getString(R.string.validating)
                     }
                     "RingerMode" -> {
                         symbol = "♪"
                         title = text("label")
                         val target = if (number("mode") == 2L) 0 else 2
-                        if (model != null) buttons.add((if (target == 2) "响铃" else "静音") to {
+                        if (model != null) buttons.add((if (target == 2) strings.getString(R.string.ring) else strings.getString(R.string.mute)) to {
                             model.javaClass.getDeclaredMethod("setRingerMode", Integer.TYPE).invoke(model, target)
                         })
                     }
                     "Timer", "Stopwatch", "AudioRecording", "Alarm" -> {
                         title = text("label").ifBlank {
                             when (kind) {
-                                "Timer" -> "计时器"
-                                "Stopwatch" -> "秒表"
-                                "Alarm" -> "闹钟"
+                                "Timer" -> strings.getString(R.string.timer)
+                                "Stopwatch" -> strings.getString(R.string.stopwatch)
+                                "Alarm" -> strings.getString(R.string.alarm)
                                 else -> text("appName")
                             }
                         }
@@ -115,10 +117,14 @@ internal class StatusContent {
                         symbol = "☎"
                         val start = number("callStartTimeMs")
                         if (get("connected") == true && start > 0) clock = { System.currentTimeMillis() - start }
-                        for ((key, label) in listOf("mute" to "静音", "speaker" to "扬声器")) {
+                        for (key in listOf("mute", "speaker")) {
                             val toggle = get(key) ?: continue
                             val intent = field(toggle, "intent") as? PendingIntent ?: continue
-                            buttons.add(0, (if (field(toggle, "on") == true) "关闭$label" else label) to { send(intent) })
+                            val enabled = field(toggle, "on") == true
+                            val label = if (key == "mute") {
+                                if (enabled) R.string.unmute else R.string.mute
+                            } else if (enabled) R.string.speaker_off else R.string.speaker
+                            buttons.add(0, strings.getString(label) to { send(intent) })
                         }
                         if (buttons.isEmpty()) return null
                     }
@@ -158,13 +164,22 @@ internal class StatusContent {
     }
 }
 
+internal fun cardRipple(radius: Float, background: Drawable? = null): RippleDrawable {
+    val mask = GradientDrawable().apply {
+        setColor(Color.WHITE)
+        cornerRadius = radius
+    }
+    return RippleDrawable(ColorStateList.valueOf(0x33ffffff), background, mask)
+}
+
 internal class StatusCard(context: Context) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private fun dp(value: Int) = (density * value).roundToInt()
-    private val foreground = context.getColor(android.R.color.system_neutral1_50)
+    private val foreground = context.getColor(android.R.color.system_on_surface_dark)
     private val muted = context.getColor(android.R.color.system_neutral2_200)
-    private val accent = context.getColor(android.R.color.system_accent1_200)
-    private val surface = context.getColor(android.R.color.system_neutral2_800)
+    private val accent = context.getColor(android.R.color.system_on_primary_container_dark)
+    private val iconContainer = context.getColor(android.R.color.system_primary_container_dark)
+    private val surface = context.getColor(android.R.color.system_surface_container_highest_dark)
     private var clock: (() -> Long)? = null
     private var timeLabel: TextView? = null
     private val refresh = object : Runnable {
@@ -236,10 +251,9 @@ internal class StatusCard(context: Context) : LinearLayout(context) {
                 setPadding(inset, inset, inset, inset)
                 if (drawable is android.graphics.drawable.VectorDrawable || drawable is android.graphics.drawable.BitmapDrawable &&
                     (drawable as android.graphics.drawable.BitmapDrawable).bitmap.config == Bitmap.Config.ALPHA_8) {
-                    setColorFilter(color)
+                    setColorFilter(accent)
                 }
-                background = pill().apply { setColor(0xff8894ab.toInt()) }
-                clipToOutline = true
+                background = pill().apply { setColor(iconContainer) }
             } else if (symbol == "bolt") object : View(context) {
                 private val bolt = Path().apply {
                     moveTo(23f, 2f)
@@ -338,7 +352,7 @@ internal class StatusCard(context: Context) : LinearLayout(context) {
             for ((name, action) in content.buttons) {
                 val button = label(name, 14f, color).apply {
                     gravity = Gravity.CENTER
-                    background = pill().apply { setColor(0xff1e222d.toInt()) }
+                    background = cardRipple(dp(22).toFloat(), pill())
                     setOnClickListener { invokeAction(action) }
                 }
                 controls.addView(button, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
@@ -347,6 +361,7 @@ internal class StatusCard(context: Context) : LinearLayout(context) {
             }
         }
         val open = content.open
+        if (open != null) header.foreground = cardRipple(dp(16).toFloat())
         header.setOnClickListener(if (open == null) null else OnClickListener { invokeAction(open) })
         header.isClickable = open != null
     }

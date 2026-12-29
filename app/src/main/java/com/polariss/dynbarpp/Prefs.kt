@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 
 enum class MotionPreset(
     val id: String,
-    val label: String,
+    @androidx.annotation.StringRes val label: Int,
     val openResponse: Float,
     val openDamping: Float,
     val closeResponse: Float,
@@ -15,7 +15,7 @@ enum class MotionPreset(
 ) {
     MIUI_STANDARD(
         id = "miui_standard",
-        label = "HyperOS 标准",
+        label = R.string.standard,
         openResponse = 0.40f,
         openDamping = 0.82f,
         closeResponse = 0.40f,
@@ -26,7 +26,7 @@ enum class MotionPreset(
     ),
     IOS_BOUNCY(
         id = "ios_bouncy",
-        label = "高弹",
+        label = R.string.bouncy,
         openResponse = 0.36f,
         openDamping = 0.60f,
         closeResponse = 0.28f,
@@ -37,7 +37,7 @@ enum class MotionPreset(
     ),
     IOS_SNAPPY(
         id = "ios_snappy",
-        label = "极速利落",
+        label = R.string.snappy,
         openResponse = 0.26f,
         openDamping = 0.74f,
         closeResponse = 0.21f,
@@ -48,7 +48,7 @@ enum class MotionPreset(
     ),
     CUSTOM(
         id = "custom",
-        label = "自定义",
+        label = R.string.custom,
         openResponse = 0.40f,
         openDamping = 0.82f,
         closeResponse = 0.40f,

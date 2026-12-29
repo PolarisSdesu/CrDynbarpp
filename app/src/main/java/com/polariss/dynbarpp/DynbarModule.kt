@@ -43,21 +43,15 @@ class DynbarModule : XposedModule() {
         }.onFailure { log(Log.WARN, TAG, "Compact swipe unavailable", it) }
         hookPillLayer(classLoader)
         hookPillContentBlur(classLoader)
-        runCatching { IslandContour.install(this, classLoader) { config.hideAllProgress } }
+        runCatching { PillIcon.install(this, classLoader) }
+            .onFailure { log(Log.WARN, TAG, "Notification icon contrast unavailable", it) }
+        runCatching { IslandContour.install(this, classLoader) }
             .onFailure { log(Log.WARN, TAG, "Using ROM card outline", it) }
         runCatching {
             CameraPanel.install(this, classLoader, { config.enableIosMotion }) { message, error ->
                 if (error == null) log(Log.INFO, TAG, message) else log(Log.WARN, TAG, message, error)
             }
         }.onFailure { log(Log.WARN, TAG, "Camera panel unavailable, keeping ROM layout", it) }
-
-        runCatching {
-            classLoader.loadClass("com.android.systemui.axdynamicbar.ui.compose.KeyguardExpandedContentKt")
-                .declaredMethods.filter { it.name.startsWith("ProgressRing-") && it.returnType == Void.TYPE }
-                .forEach { method ->
-                    hook(method).intercept { chain -> if (config.hideAllProgress) null else chain.proceed() }
-                }
-        }.onFailure { log(Log.WARN, TAG, "Keyguard progress ring unavailable", it) }
 
         // 4. Hook media bottom progress bar on status bar pill & lockscreen chip
         val mediaEventClass = try {
@@ -99,7 +93,6 @@ class DynbarModule : XposedModule() {
                     return@intercept chain.proceed()
                 }
                 if (dx != null && !IslandSwipe.shouldCollapse(dx, 1f)) return@intercept null
-                CompactSwipe.beginSwitch()
                 transitionUntil = android.os.SystemClock.uptimeMillis() + 350L
                 if (dx == null) return@intercept chain.proceed()
                 val target = if ((dx > 0f) != CompactSwipe.rtl) previous else next
@@ -122,19 +115,44 @@ class DynbarModule : XposedModule() {
         val exit = loader.loadClass(animation + "ExitTransitionImpl")
         val noneIn = enter.getDeclaredField("None").apply { isAccessible = true }.get(null)
         val noneOut = exit.getDeclaredField("None").apply { isAccessible = true }.get(null)
-        val together = loader.loadClass(animation + "AnimatedContentKt")
+        val animatedContent = loader.loadClass(animation + "AnimatedContentKt")
+        val together = animatedContent
             .getDeclaredMethod("togetherWith", enter, exit).apply { isAccessible = true }
         val sizeTransform = together.returnType.getDeclaredField("sizeTransform").apply { isAccessible = true }
-        val clip = sizeTransform.type.getDeclaredField("clip").apply { isAccessible = true }
-        hook(transition.getDeclaredMethod("invoke", Any::class.java)).intercept { chain ->
-            if (android.os.SystemClock.uptimeMillis() < transitionUntil && branch.getInt(chain.thisObject) == 0) {
-                // Keep Compose measuring the new size without clipping its rounded
-                // ends to the previous event's narrower animated bounds.
-                val swap = together.invoke(null, noneIn, noneOut)
-                sizeTransform.get(swap)?.let { clip.setBoolean(it, false) }
-                swap
-            } else chain.proceed()
+        val topCenter = loader.loadClass("androidx.compose.ui.Alignment\$Companion")
+            .getDeclaredField("TopCenter").apply { isAccessible = true }.get(null)
+        val content = animatedContent.declaredMethods.single {
+            it.name == "AnimatedContent" && it.parameterCount == 10 && it.parameterTypes[4] == String::class.java
         }
+        val active = AtomicBoolean(true)
+        fun disable(error: Throwable) {
+            if (active.getAndSet(false)) log(Log.WARN, TAG, "Disabled centered chip resize", error)
+        }
+        hook(content).intercept { chain ->
+            if (!active.get() || !config.enableIosMotion || chain.getArg(4) != "chip_event") {
+                return@intercept chain.proceed()
+            }
+            // The ROM marks alignment as a default argument and a static value.
+            val args = chain.args.toTypedArray()
+            args[3] = topCenter
+            args[8] = (args[8] as Int) and (7 shl 12).inv()
+            args[9] = (args[9] as Int) and 8.inv()
+            chain.proceed(args)
+        }
+        hook(transition.getDeclaredMethod("invoke", Any::class.java)).intercept { chain ->
+            if (!active.get() || android.os.SystemClock.uptimeMillis() >= transitionUntil) {
+                return@intercept chain.proceed()
+            }
+            val swap = runCatching {
+                if (branch.getInt(chain.thisObject) != 0) return@runCatching null
+                val transform = together.invoke(null, noneIn, noneOut)
+                // Measure the target immediately. Only the centered layer interpolates width.
+                sizeTransform.set(transform, null)
+                transform
+            }.onFailure(::disable).getOrNull()
+            swap ?: chain.proceed()
+        }
+        log(Log.INFO, TAG, "Hooked centered chip resize")
     }
 
     private fun hookPillLayer(loader: ClassLoader) {

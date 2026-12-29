@@ -38,7 +38,7 @@ internal object IslandContour {
         path.close()
     }
 
-    fun install(module: XposedModule, loader: ClassLoader, hideProgress: () -> Boolean) {
+    fun install(module: XposedModule, loader: ClassLoader) {
         val prefix = "androidx.compose.ui.graphics."
         val shape = loader.loadClass(prefix + "Shape")
         val androidPath = loader.loadClass(prefix + "AndroidPath")
@@ -75,6 +75,7 @@ internal object IslandContour {
         val uniform = padding.declaredMethods.single { it.name == "padding-3ABfNKs" }
         val edges = padding.declaredMethods.single { it.name == "padding-qDBjuR0" }
         val cardDepth = ThreadLocal<Int>()
+        installCardRipples(module, loader, cardDepth)
         val mediaScope = ThreadLocal<Boolean>()
         val firstPadding = ThreadLocal<Boolean>()
         // PrimaryCard owns the SpaceXxl inset around status/notification slots.
@@ -95,7 +96,7 @@ internal object IslandContour {
             }
         } catch (_: Throwable) {
         }
-        try { MediaLayout.install(module, loader, hideProgress) } catch (_: Throwable) { }
+        try { MediaLayout.install(module, loader) } catch (_: Throwable) { }
         val cardComposables = mapOf(
             "ExpandedMediaContentKt" to setOf("MediaCard", "MediaTransport-XO-JAsU", "TransportButton-pc5RIQQ"),
             "ExpandedSystemContentKt" to setOf(
@@ -193,5 +194,59 @@ internal object IslandContour {
             args[3] = spacing
             chain.proceed(args)
         }
+    }
+
+    private fun installCardRipples(module: XposedModule, loader: ClassLoader, cardDepth: ThreadLocal<Int>) {
+        val active = java.util.concurrent.atomic.AtomicBoolean(true)
+        fun disable(error: Throwable) {
+            if (active.getAndSet(false)) android.util.Log.w("Dynbar++", "Disabled Compose card ripples", error)
+        }
+        runCatching {
+            val standard = listOf(Boolean::class.javaPrimitiveType, Float::class.javaPrimitiveType,
+                Long::class.javaPrimitiveType)
+            // R8 can remove the Indication interface and reorder the default arguments.
+            val optimized = listOf(Float::class.javaPrimitiveType, Integer.TYPE, java.lang.Long.TYPE,
+                java.lang.Boolean.TYPE)
+            val factory = listOf("material3", "material").firstNotNullOf { library ->
+                runCatching {
+                    loader.loadClass("androidx.compose.$library.RippleKt").declaredMethods.firstOrNull {
+                        it.name.startsWith("ripple-") && it.name.endsWith("\$default") &&
+                            (it.parameterTypes.take(3) == standard || it.parameterTypes.toList() == optimized)
+                    }
+                }.getOrNull()
+            }
+            // Use the ROM's bounded ripple with its default radius, color and shape.
+            val defaults = Array<Any?>(factory.parameterCount) { index ->
+                when (factory.parameterTypes[index]) {
+                    Boolean::class.javaPrimitiveType -> true
+                    Float::class.javaPrimitiveType -> 0f
+                    Long::class.javaPrimitiveType -> 0L
+                    Int::class.javaPrimitiveType -> -2
+                    else -> null
+                }
+            }
+            val ripple = if (factory.parameterTypes.toList() == optimized) {
+                factory.invoke(null, 0f, 7, 0L, true)
+            } else factory.invoke(null, *defaults)
+            val clickable = loader.loadClass("androidx.compose.foundation.ClickableKt")
+            for (method in clickable.declaredMethods) {
+                if (!method.name.startsWith("clickable-") && !method.name.startsWith("combinedClickable-")) continue
+                val index = method.parameterTypes.indexOfFirst {
+                    it.simpleName in setOf("Indication", "IndicationNodeFactory", "RippleNodeFactory") &&
+                        it.isInstance(ripple)
+                }
+                if (index < 0) continue
+                module.hook(method).intercept { chain ->
+                    if (!active.get() || cardDepth.get() == null || chain.getArg(index) != null) {
+                        return@intercept chain.proceed()
+                    }
+                    val args = runCatching {
+                        chain.args.toTypedArray().apply { this[index] = ripple }
+                    }.onFailure(::disable).getOrNull() ?: return@intercept chain.proceed()
+                    chain.proceed(args)
+                }
+            }
+            android.util.Log.i("Dynbar++", "Hooked Compose card ripples")
+        }.onFailure(::disable)
     }
 }

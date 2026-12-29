@@ -1,4 +1,4 @@
-import zipfile,struct,hashlib,bz2,lzma,sys
+import argparse,zipfile,struct,hashlib,bz2,lzma
 def fields(b):
  i=0
  def read():
@@ -15,7 +15,11 @@ def fields(b):
    n=read();v=b[i:i+n];i+=n
   else:raise ValueError(k)
   yield k>>3,v
-z=zipfile.ZipFile('D:/PolarisS/Downloads/songyuan-ota_full-OS4.0.100.4.XGNCNXM-user-17.0-0fbb5ed111.zip')
+parser=argparse.ArgumentParser(description='Extract selected partitions from a local full OTA ZIP.')
+parser.add_argument('ota',help='Path to the OTA ZIP containing payload.bin')
+parser.add_argument('partitions',nargs='+',help='Partition names, e.g. product system_ext')
+args=parser.parse_args()
+z=zipfile.ZipFile(args.ota)
 f=z.open('payload.bin')
 _,_,n,s=struct.unpack('>4sQQI',f.read(24))
 manifest=list(fields(f.read(n)))
@@ -24,7 +28,7 @@ block=dict(manifest)[3]
 for k,p in manifest:
  if k!=13:continue
  info=dict(fields(p));name=info[1].decode()
- if name not in sys.argv:continue
+ if name not in args.partitions:continue
  size,digest=map(dict(fields(info[7])).__getitem__,[1,2])
  print(name,size,flush=True)
  with open('ota-analysis/'+name+'.img','w+b') as out:

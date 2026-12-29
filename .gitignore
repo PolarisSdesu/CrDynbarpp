@@ -15,12 +15,27 @@ captures/
 
 # Profiling
 *.hprof
+*.log
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.apk
+*.aab
+*.apks
+*.dex
+*.img
+*.zip
+.env
+.env.*
+keystore.properties
+signing.properties
 
 # OS
 .DS_Store
 Thumbs.db
 
 # ota-analysis: large ROM artifacts, regenerable via extract.py / trace.py
-ota-analysis/*.img
-ota-analysis/*.apk
 ota-analysis/trace/
+ota-analysis/__pycache__/

@@ -36,6 +36,19 @@ internal object CameraPanel {
     val cameraBottomDp: Float get() = current?.cameraBottom ?: 0f
     val panelView: View? get() = current?.root?.get()
     val panelInteractor: Any? get() = current?.interactor
+    private var expandedInteractor: Any? = null
+    private var collapseAfterLaunch: java.lang.reflect.Method? = null
+    private val launchCollapseEnabled = java.util.concurrent.atomic.AtomicBoolean(true)
+
+    fun onAppOpened() {
+        val target = expandedInteractor ?: return
+        if (!launchCollapseEnabled.get()) return
+        runCatching { collapseAfterLaunch?.invoke(target) }.onFailure {
+            if (launchCollapseEnabled.getAndSet(false)) {
+                android.util.Log.w("Dynbar++", "Disabled collapse after card launch", it)
+            }
+        }
+    }
     val splitFadeActive: Boolean get() = current?.content != null
     private val cardIndex = ThreadLocal<Int>()
     val isSecondaryCard: Boolean get() = (cardIndex.get() ?: 0) > 0
@@ -70,6 +83,8 @@ internal object CameraPanel {
         val scaleY = field("scaleY")
         val alpha = field("alpha")
         val size = field("size")
+        val resizeX = setter("setScaleX")
+        val resizeY = setter("setScaleY")
         val moveX = setter("setTranslationX")
         val moveY = setter("setTranslationY")
         val fade = setter("setAlpha")
@@ -128,7 +143,7 @@ internal object CameraPanel {
                                     val layer = args!![0]
                                     val density = panel.root.get()?.resources?.displayMetrics?.density ?: 1f
                                     moveY.invoke(layer, contentOffset(value, density))
-                                    fade.invoke(layer, IslandSwipe.applyContentMotion(layer, contentAlpha(value)))
+                                    fade.invoke(layer, contentAlpha(value))
                                     unit
                                 }
                             }
@@ -147,16 +162,20 @@ internal object CameraPanel {
         val owner = show.getDeclaredField("f\$1").apply { isAccessible = true }
         val model = owner.type.getDeclaredField("viewModel").apply { isAccessible = true }
         val interactor = model.type.getDeclaredField("interactor").apply { isAccessible = true }
+        collapseAfterLaunch = runCatching {
+            interactor.type.getDeclaredMethod("collapseIsland").apply { isAccessible = true }
+        }.onFailure { report("Card launch collapse unavailable", it) }.getOrNull()
         val openingInteractor = ThreadLocal<Any>()
         val expanded = state.type.getDeclaredField("expanded").apply { isAccessible = true }
         val opening = ThreadLocal<Boolean>()
         module.hook(show.getDeclaredMethod("invoke")).intercept { chain ->
             val previous = opening.get()
             val previousInteractor = openingInteractor.get()
-            opening.set(enabled() && expanded.getBoolean(state.get(chain.thisObject)))
-            if (opening.get() == true) {
-                openingInteractor.set(interactor.get(model.get(owner.get(chain.thisObject))))
-            }
+            val isExpanded = expanded.getBoolean(state.get(chain.thisObject))
+            if (isExpanded && expandedInteractor == null) IslandSwipe.onPanelOpening()
+            expandedInteractor = if (isExpanded) interactor.get(model.get(owner.get(chain.thisObject))) else null
+            opening.set(enabled() && isExpanded)
+            if (opening.get() == true) openingInteractor.set(expandedInteractor)
             try {
                 chain.proceed()
             } finally {
@@ -181,10 +200,15 @@ internal object CameraPanel {
             // Compose uses a top-left transform origin here. Derive translation
             // from the current width rather than a second, lagging position spring.
             val width = Float.fromBits((size.getLong(layer) ushr 32).toInt())
-            val x = scaleX.getFloat(layer)
+            val preparation = IslandSwipe.preparationScale(root)
+            val x = scaleX.getFloat(layer) * preparation
             if (width.isFinite() && width > 0 && x.isFinite() && root.width > 0) {
                 moveX.invoke(layer, width * (1f - x) * 0.5f)
-                val y = scaleY.getFloat(layer)
+                val y = scaleY.getFloat(layer) * preparation
+                if (preparation != 1f) {
+                    resizeX.invoke(layer, x)
+                    resizeY.invoke(layer, y)
+                }
                 moveY.invoke(layer, 2f * root.resources.displayMetrics.density * (1f - y))
                 val a = alpha.getFloat(layer)
                 if (a > 0f && a < 1f) {

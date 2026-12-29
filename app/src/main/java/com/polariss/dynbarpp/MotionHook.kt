@@ -228,7 +228,7 @@ object MotionHook {
             return
         }
 
-        pressSpecs["PressDownSpring"]?.let { writeSpringFromResponse(it, 1f, 1f) }
+        pressSpecs["PressDownSpring"]?.let { writeSpringFromResponse(it, 0.5f, 1f) }
         pressSpecs["ReleaseSpring"]?.let { writeSpringFromResponse(it, 0.35f, 0.95f) }
         logger(Log.INFO, "Applied MIUI scale and release springs", null)
     }

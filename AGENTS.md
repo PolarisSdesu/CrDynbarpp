@@ -7,7 +7,7 @@ Xposed module (libXposed API 102, entry `DynbarModule` in `com.polariss.dynbarpp
 - Build: `gradlew.bat :app:assembleRelease` (or `assembleDebug`)
 - All unit tests: `gradlew.bat :app:testDebugUnitTest`
 - One class: `gradlew.bat :app:testDebugUnitTest --tests "com.polariss.dynbarpp.MotionConfigTest"`
-- No CI, no git, lint release checks disabled. Unit tests are the only automated gate.
+- No CI. Lint release checks are disabled. Unit tests are the only automated gate.
 
 Toolchain: Gradle 9.7.1 (wrapper), AGP 9.5.3, Kotlin 2.5.0 with compose plugin, Java 17, compileSdk 37 / minSdk 34 / targetSdk 36. Versions are centralized in `gradle/libs.versions.toml`. Repos are declared only in `settings.gradle.kts` (`FAIL_ON_PROJECT_REPOS`); Aliyun mirrors are listed first on purpose — don't remove them. Configuration cache and build cache are enabled in `gradle.properties`.
 
@@ -26,7 +26,7 @@ Hooking rules the code depends on:
 
 ## Testing
 
-Unit tests are pure JVM (JUnit 4, no Robolectric, no device). Android types are faked via `java.lang.reflect.Proxy` (`MotionConfigTest`); gesture/animation logic is extracted into pure functions (`IslandSwipe.progress`, `PillMotion.panelFade`, `CompactSwipe.widthScale`) precisely so tests can call them directly. Keep new decision logic in such pure JVM functions instead of inline in hooks.
+Unit tests are pure JVM (JUnit 4, no Robolectric, no device). Android types are faked via `java.lang.reflect.Proxy` (`MotionConfigTest`); gesture/animation logic is extracted into pure functions (`IslandSwipe.preparationScale`, `PillMotion.panelFade`, `CompactSwipe.settleWidth`) precisely so tests can call them directly. Keep new decision logic in such pure JVM functions instead of inline in hooks.
 
 ## Reference material
 

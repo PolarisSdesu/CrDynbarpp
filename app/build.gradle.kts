@@ -12,12 +12,12 @@ android {
         applicationId = "com.polariss.dynbarpp"
         minSdk = 34
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "1.0.0"
     }
 
     androidResources {
-        localeFilters += listOf("zh-rCN")
+        localeFilters += listOf("en", "zh-rCN", "zh-rTW", "ja", "ko")
     }
 
     buildTypes {
@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
+    implementation(libs.material.color.utilities)
     testImplementation(libs.junit)
     compileOnly(libs.libxposed.api)
     implementation(libs.libxposed.service)
