@@ -5,61 +5,63 @@
 ![libXposed](https://img.shields.io/badge/libXposed-API%20102-3F51B5)
 ![Target](https://img.shields.io/badge/target-crDroid%20Dynamic%20Bar-6E56CF)
 
-Dynbar++ 是面向 crDroid Dynamic Bar（`com.android.systemui.axdynamicbar`）的 Xposed 模块。它在 SystemUI 进程内调整状态栏小岛、锁屏小岛及展开卡片的布局和交互，并提供基于 miuix 的设置界面，配置改动实时生效、无需重启 SystemUI。
+English | [简体中文](README.zh-CN.md)
 
-> **Dynbar++** is an Xposed module that refines the crDroid Dynamic Bar island: hide media progress bars, iOS-style island motion and gestures, and media card enhancements — with a Compose settings app.
+**Dynbar++** is an Xposed module for the crDroid Dynamic Bar (`com.android.systemui.axdynamicbar`). It adjusts the status-bar island, lock-screen island and expanded cards inside the SystemUI process, and ships a miuix-based Compose settings app. Configuration changes apply live — no SystemUI restart required.
 
-## 功能
+> 中文说明见 [README.zh-CN.md](README.zh-CN.md)。
 
-- **进度条隐藏**：折叠态左右滑动切换事件，可分别隐藏状态栏和锁屏小岛的媒体进度条。
-- **手势**：展开卡片支持按压反馈、横滑清理和上滑折叠。上滑超过 50 dp 后松手，面板回到小岛。
-- **媒体卡片**：始终显示播放进度，支持拖动定位、封面翻面和随封面取色的动态渐变。
-- **小岛动效**：iOS 风格的连续形变、摄像头融合与内容淡入淡出，支持动画预设和自定义弹簧参数。
-- **胶囊图标**：自动检测通知胶囊中的深色图标并修正着色，避免其在黑色小岛上不可见。
+## Features
 
-模块通过 libXposed RemotePreferences 订阅配置变化，连接后设置实时同步。
+- **Progress hiding**: swipe left/right on the collapsed island to switch events, and hide the media progress bar on the status-bar and lock-screen islands independently.
+- **Gestures**: expanded cards support press feedback, horizontal swipe dismissal and swipe-up collapse. Once the swipe-up passes 50 dp, releasing collapses the panel back into the island.
+- **Media card**: always shows playback progress, with seek-by-drag, artwork flip and a dynamic gradient sampled from the album art.
+- **Island motion**: iOS-style continuous morphing, camera fusion and content fades, with animation presets and custom spring parameters.
+- **Pill icons**: detects dark notification icons in the pill and fixes their tint so they stay visible on the black island.
 
-## 环境要求
+The module subscribes to configuration changes through libXposed RemotePreferences, so settings sync in real time once connected.
 
-- Android 14 或更高版本（minSdk 34）。
-- 支持 libXposed API 102 的 Xposed 框架（如 LSPosed）。
-- 带有 `com.android.systemui.axdynamicbar` 的 crDroid 系统。
+## Requirements
 
-模块通过字符串名称解析 ROM 中的类和 R8 合成分支，ROM 升级后这些名称可能变化，需要重新适配。
+- Android 14 or newer (minSdk 34).
+- An Xposed framework supporting libXposed API 102 (e.g. LSPosed).
+- A crDroid build with `com.android.systemui.axdynamicbar`.
 
-## 安装
+The module resolves ROM classes and R8 synthetic branches by string name. These names can change on ROM updates and may require re-adaptation.
 
-1. 安装 APK，在 Xposed 管理器中启用 Dynbar++，作用域选择系统界面（`com.android.systemui`）。
-2. 重启 SystemUI 或重启设备，让框架加载模块。设置页的重启按钮需要 Root 权限。
-3. 打开 Dynbar++ 调整设置。出现“仅本地保存 · 未同步”时，检查模块和框架的连接。
+## Installation
 
-## 构建
+1. Install the APK, enable Dynbar++ in your Xposed manager and select System UI (`com.android.systemui`) as the scope.
+2. Restart SystemUI or reboot so the framework loads the module. The restart button in the settings app requires root.
+3. Open Dynbar++ and adjust the settings. If you see "Saved locally · Not synced", check the module-framework connection.
 
-使用 JDK 17、Android SDK Platform 37 和仓库内的 Gradle Wrapper。依赖版本集中在 `gradle/libs.versions.toml`。Windows 下将 `./gradlew` 换成 `.\gradlew.bat`。
+## Building
+
+Requires JDK 17, Android SDK Platform 37 and the bundled Gradle Wrapper. Dependency versions are centralized in `gradle/libs.versions.toml`.
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
-安装包位于 `app/build/outputs/apk/release/app-release.apk`。当前 Release 启用 R8 并使用本地调试密钥签名，适合本地侧载。覆盖安装要求签名一致。
+The APK is written to `app/build/outputs/apk/release/app-release.apk`. Release builds enable R8 and are signed with a local debug key, suitable for local sideloading. Over-installing requires matching signatures.
 
-## 源码结构
+## Source layout
 
-- `app/src/main/java/com/polariss/dynbarpp/` — 设置页、远程配置和 SystemUI Hook，入口为 `DynbarModule.kt`。
-- `app/src/main/resources/META-INF/xposed/` — 模块入口、作用域和 API 版本声明。
-- `app/src/test/` — JVM 单元测试。手势和界面效果需要在目标 ROM 上验证。
-- `ota-analysis/` — 对 MIUI 灵动岛插件静态分析的参考资料（滑动阈值、方向映射、淡入淡出曲线）。
+- `app/src/main/java/com/polariss/dynbarpp/` — settings app, remote preferences and SystemUI hooks. Entry point: `DynbarModule.kt`.
+- `app/src/main/resources/META-INF/xposed/` — module entry, scope and API version declarations.
+- `app/src/test/` — JVM unit tests. Gesture and UI behavior needs verification on a target ROM.
+- `ota-analysis/` — reference notes from static analysis of a MIUI island plugin (swipe thresholds, direction mapping, fade curves).
 
-## 排查
+## Troubleshooting
 
-模块 Hook 侧日志使用 `Dynbar++` 标签，失败时会自动降级并停用对应 Hook，不会导致 SystemUI 崩溃：
+Hook-side logging uses the `Dynbar++` tag. On failure each hook degrades gracefully and disables itself, so SystemUI never crashes because of this module:
 
 ```sh
 adb logcat -s Dynbar++ LSPosedFramework
 ```
 
-## 许可证
+## License
 
-项目原创代码采用 [MIT 许可证](LICENSE)。
+Original project code is licensed under the [MIT license](LICENSE).
 
-媒体输出切换按钮使用 Google [Material Icons Cast](https://github.com/google/material-design-icons/blob/master/src/hardware/cast/materialicons/24px.svg)，采用 [Apache License 2.0](LICENSES/Apache-2.0.txt)。
+The media output switch button uses Google's [Material Icons Cast](https://github.com/google/material-design-icons/blob/master/src/hardware/cast/materialicons/24px.svg), licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt).
