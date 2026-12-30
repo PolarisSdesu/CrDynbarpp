@@ -60,6 +60,7 @@ android {
 dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.miuix.ui)
+    implementation(libs.material.icons)
     implementation(libs.miuix.preference)
     implementation(libs.material.color.utilities)
     testImplementation(libs.junit)

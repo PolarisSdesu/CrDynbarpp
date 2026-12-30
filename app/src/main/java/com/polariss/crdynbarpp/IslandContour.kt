@@ -38,7 +38,7 @@ internal object IslandContour {
         path.close()
     }
 
-    fun install(module: XposedModule, loader: ClassLoader) {
+    fun install(module: XposedModule, loader: ClassLoader, islandLanguage: () -> String) {
         val prefix = "androidx.compose.ui.graphics."
         val shape = loader.loadClass(prefix + "Shape")
         val androidPath = loader.loadClass(prefix + "AndroidPath")
@@ -96,7 +96,7 @@ internal object IslandContour {
             }
         } catch (_: Throwable) {
         }
-        try { MediaLayout.install(module, loader) } catch (_: Throwable) { }
+        try { MediaLayout.install(module, loader, islandLanguage) } catch (_: Throwable) { }
         val cardComposables = mapOf(
             "ExpandedMediaContentKt" to setOf("MediaCard", "MediaTransport-XO-JAsU", "TransportButton-pc5RIQQ"),
             "ExpandedSystemContentKt" to setOf(

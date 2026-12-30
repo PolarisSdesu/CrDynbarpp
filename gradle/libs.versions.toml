@@ -8,6 +8,7 @@ libxposed = "102.0.0"
 junit = "4.13.2"
 
 [libraries]
+material-icons = { module = "androidx.compose.material:material-icons-core-android", version = "1.7.8" }
 material-color-utilities = { module = "com.materialkolor:material-color-utilities-android", version.ref = "materialColor" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }

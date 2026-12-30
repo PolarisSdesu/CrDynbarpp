@@ -45,7 +45,7 @@ class DynbarModule : XposedModule() {
         hookPillContentBlur(classLoader)
         runCatching { PillIcon.install(this, classLoader) }
             .onFailure { log(Log.WARN, TAG, "Notification icon contrast unavailable", it) }
-        runCatching { IslandContour.install(this, classLoader) }
+        runCatching { IslandContour.install(this, classLoader) { config.islandLanguage } }
             .onFailure { log(Log.WARN, TAG, "Using ROM card outline", it) }
         runCatching {
             CameraPanel.install(this, classLoader, { config.enableIosMotion }) { message, error ->

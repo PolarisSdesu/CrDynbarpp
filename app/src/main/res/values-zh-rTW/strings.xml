@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CrDynbarpp</string>
+    <string name="app_name">CrDynbar++</string>
     <string name="module_description">crDroid 動態島增強模組，支援流暢的形變與手勢動畫，可隱藏小島的媒體進度條。</string>
     <string name="features">功能</string>
     <string name="motion">動畫</string>
@@ -12,7 +12,7 @@
     <string name="bouncy">高彈性</string>
     <string name="snappy">俐落</string>
     <string name="custom">自訂</string>
-    <string name="press">按壓回饋</string>
+    <string name="press">小島按壓回饋</string>
     <string name="gestures">展開卡片手勢</string>
     <string name="gesture_summary">橫滑清除卡片，向上滑動超過 50 dp 收合</string>
     <string name="fade">收合時先淡出內容</string>
@@ -49,4 +49,15 @@
     <string name="timer">計時器</string>
     <string name="stopwatch">碼錶</string>
     <string name="alarm">鬧鐘</string>
+    <string name="module">模組</string>
+    <string name="island">動態島</string>
+    <string name="interaction">互動</string>
+    <string name="progress">進度條</string>
+    <string name="remote_ready">遠端設定已連線</string>
+    <string name="maintenance">維護</string>
+    <string name="collapse">收合</string>
+    <string name="languages">語言</string>
+    <string name="interface_language">介面語言</string>
+    <string name="island_language">動態島語言</string>
+    <string name="follow_system">跟隨系統</string>
 </resources>

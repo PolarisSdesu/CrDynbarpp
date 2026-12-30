@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CrDynbarpp</string>
+    <string name="app_name">CrDynbar++</string>
     <string name="module_description">crDroid Dynamic Bar enhancement: continuous morph and swipe animations and clean media pill without bottom progress bar.</string>
     <string name="features">Features</string>
     <string name="motion">Motion</string>
@@ -12,7 +12,7 @@
     <string name="bouncy">Bouncy</string>
     <string name="snappy">Snappy</string>
     <string name="custom">Custom</string>
-    <string name="press">Press feedback</string>
+    <string name="press">Compact island press feedback</string>
     <string name="gestures">Expanded card gestures</string>
     <string name="gesture_summary">Swipe sideways to dismiss a card. Swipe up over 50 dp to collapse the island.</string>
     <string name="fade">Fade content before collapse</string>
@@ -49,4 +49,15 @@
     <string name="timer">Timer</string>
     <string name="stopwatch">Stopwatch</string>
     <string name="alarm">Alarm</string>
+    <string name="module">Module</string>
+    <string name="island">Dynamic island</string>
+    <string name="interaction">Interaction</string>
+    <string name="progress">Progress bars</string>
+    <string name="remote_ready">Remote settings connected</string>
+    <string name="maintenance">Maintenance</string>
+    <string name="collapse">Collapse</string>
+    <string name="languages">Languages</string>
+    <string name="interface_language">Interface language</string>
+    <string name="island_language">Island language</string>
+    <string name="follow_system">System default</string>
 </resources>

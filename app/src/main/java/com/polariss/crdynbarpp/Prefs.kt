@@ -2,6 +2,19 @@ package com.polariss.crdynbarpp
 
 import android.content.SharedPreferences
 
+internal enum class Language(val tag: String, val displayName: String) {
+    SYSTEM("", ""),
+    SIMPLIFIED("zh-CN", "简体中文"),
+    TRADITIONAL("zh-TW", "繁體中文"),
+    ENGLISH("en", "English"),
+    JAPANESE("ja", "日本語"),
+    KOREAN("ko", "한국어");
+
+    companion object {
+        fun fromTag(tag: String?) = entries.firstOrNull { it.tag == tag } ?: SYSTEM
+    }
+}
+
 enum class MotionPreset(
     val id: String,
     @androidx.annotation.StringRes val label: Int,
@@ -65,6 +78,7 @@ enum class MotionPreset(
 }
 
 data class DynbarConfig(
+    val islandLanguage: String = "",
     val hideAllProgress: Boolean = false,
     val hideStatusBarMediaProgress: Boolean = true,
     val hideKeyguardMediaProgress: Boolean = true,
@@ -95,6 +109,7 @@ internal fun DynbarConfig.requiresMotionUpdate(previous: DynbarConfig): Boolean 
 object Prefs {
     const val GROUP_NAME = "crdynbar_pp"
 
+    const val KEY_ISLAND_LANGUAGE = "island_language"
     const val KEY_HIDE_ALL = "hide_all_progress"
     const val KEY_HIDE_STATUS_PROGRESS = "hide_status_media_progress"
     const val KEY_HIDE_KEYGUARD_PROGRESS = "hide_keyguard_media_progress"
@@ -120,6 +135,7 @@ object Prefs {
         fun parameter(key: String, fallback: Float) =
             if (preset == MotionPreset.MIUI_STANDARD) fallback else prefs.finiteFloat(key, fallback)
         return DynbarConfig(
+            islandLanguage = Language.fromTag(prefs.getString(KEY_ISLAND_LANGUAGE, null)).tag,
             hideAllProgress = prefs.getBoolean(KEY_HIDE_ALL, false),
             hideStatusBarMediaProgress = prefs.getBoolean(KEY_HIDE_STATUS_PROGRESS, true),
             hideKeyguardMediaProgress = prefs.getBoolean(KEY_HIDE_KEYGUARD_PROGRESS, true),
@@ -140,6 +156,7 @@ object Prefs {
 
     fun save(prefs: SharedPreferences, config: DynbarConfig) {
         prefs.edit()
+            .putString(KEY_ISLAND_LANGUAGE, config.islandLanguage)
             .putBoolean(KEY_HIDE_ALL, config.hideAllProgress)
             .putBoolean(KEY_HIDE_STATUS_PROGRESS, config.hideStatusBarMediaProgress)
             .putBoolean(KEY_HIDE_KEYGUARD_PROGRESS, config.hideKeyguardMediaProgress)

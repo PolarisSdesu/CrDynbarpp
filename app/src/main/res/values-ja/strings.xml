@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CrDynbarpp</string>
+    <string name="app_name">CrDynbar++</string>
     <string name="module_description">crDroid のダイナミックバーを拡張し、滑らかなアニメーションやスワイプ操作、メディアの進行バーの非表示に対応します。</string>
     <string name="features">機能</string>
     <string name="motion">アニメーション</string>
@@ -12,7 +12,7 @@
     <string name="bouncy">弾む</string>
     <string name="snappy">軽快</string>
     <string name="custom">カスタム</string>
-    <string name="press">押したときの反応</string>
+    <string name="press">折りたたみ時の押下効果</string>
     <string name="gestures">展開したカードの操作</string>
     <string name="gesture_summary">横にスワイプしてカードを消し、上に 50 dp を超えてスワイプすると折りたたみます。</string>
     <string name="fade">折りたたむ前に内容をフェードアウト</string>
@@ -49,4 +49,15 @@
     <string name="timer">タイマー</string>
     <string name="stopwatch">ストップウォッチ</string>
     <string name="alarm">アラーム</string>
+    <string name="module">モジュール</string>
+    <string name="island">ダイナミックバー</string>
+    <string name="interaction">操作</string>
+    <string name="progress">進行バー</string>
+    <string name="remote_ready">リモート設定に接続済み</string>
+    <string name="maintenance">メンテナンス</string>
+    <string name="collapse">折りたたみ</string>
+    <string name="languages">言語</string>
+    <string name="interface_language">アプリの言語</string>
+    <string name="island_language">ダイナミックバーの言語</string>
+    <string name="follow_system">システムに合わせる</string>
 </resources>

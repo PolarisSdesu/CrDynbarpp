@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CrDynbarpp</string>
+    <string name="app_name">CrDynbar++</string>
     <string name="module_description">crDroid 다이내믹 바에 부드러운 전환과 스와이프 애니메이션을 추가하고 미디어 진행 표시줄을 숨길 수 있습니다.</string>
     <string name="features">기능</string>
     <string name="motion">애니메이션</string>
@@ -12,7 +12,7 @@
     <string name="bouncy">탄력적</string>
     <string name="snappy">민첩</string>
     <string name="custom">사용자 설정</string>
-    <string name="press">누르기 효과</string>
+    <string name="press">접힌 상태의 누르기 효과</string>
     <string name="gestures">펼친 카드 제스처</string>
     <string name="gesture_summary">옆으로 밀어 카드를 닫고 위로 50 dp 넘게 밀어 접습니다.</string>
     <string name="fade">접기 전에 콘텐츠 서서히 숨기기</string>
@@ -49,4 +49,15 @@
     <string name="timer">타이머</string>
     <string name="stopwatch">스톱워치</string>
     <string name="alarm">알람</string>
+    <string name="module">모듈</string>
+    <string name="island">다이내믹 바</string>
+    <string name="interaction">상호작용</string>
+    <string name="progress">진행 표시줄</string>
+    <string name="remote_ready">원격 설정 연결됨</string>
+    <string name="maintenance">유지 관리</string>
+    <string name="collapse">접기</string>
+    <string name="languages">언어</string>
+    <string name="interface_language">앱 언어</string>
+    <string name="island_language">다이내믹 바 언어</string>
+    <string name="follow_system">시스템 기본값</string>
 </resources>

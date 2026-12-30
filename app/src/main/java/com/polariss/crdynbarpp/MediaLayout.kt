@@ -24,7 +24,7 @@ internal fun coverAngle(progress: Float): Float =
     if (progress < 0.5f) progress * 180f else (progress - 1f) * 180f
 
 internal object MediaLayout {
-    fun install(module: XposedModule, loader: ClassLoader) {
+    fun install(module: XposedModule, loader: ClassLoader, islandLanguage: () -> String) {
         fun type(name: String) = loader.loadClass(name)
         val ui = "androidx.compose.ui."
         val base = "com.android.systemui.axdynamicbar."
@@ -98,8 +98,20 @@ internal object MediaLayout {
             "Notification" to listOf("Notification"),
             "Ongoing" to listOf("PromotedOngoing"),
         )
-        val cardResources by lazy {
-            CameraPanel.panelView?.context?.createPackageContext("com.polariss.crdynbarpp", 0)?.resources
+        var localized: android.content.res.Resources? = null
+        var localeKey: String? = null
+        fun cardResources(context: Context): android.content.res.Resources {
+            val tag = islandLanguage()
+            val locales = if (tag.isEmpty()) context.resources.configuration.locales
+                else android.os.LocaleList.forLanguageTags(tag)
+            val key = locales.toLanguageTags()
+            if (key != localeKey) {
+                val moduleContext = context.createPackageContext("com.polariss.crdynbarpp", 0)
+                val configuration = android.content.res.Configuration().apply { setLocales(locales) }
+                localized = moduleContext.createConfigurationContext(configuration).resources
+                localeKey = key
+            }
+            return checkNotNull(localized)
         }
         for ((group, names) in statusCards) {
             val owner = type(base + "ui.compose.Expanded" + group + "ContentKt")
@@ -112,7 +124,7 @@ internal object MediaLayout {
                     val model = chain.args.firstOrNull { controller.isInstance(it) }
                     val top = if (CameraPanel.isSecondaryCard) 12f else max(12f, CameraPanel.cameraBottomDp)
                     val root = CameraPanel.panelView ?: return@intercept chain.proceed()
-                    val strings = runCatching { cardResources }.onFailure {
+                    val strings = runCatching { cardResources(root.context) }.onFailure {
                         android.util.Log.w("CrDynbarpp", "Could not load card resources", it)
                     }.getOrNull() ?: return@intercept chain.proceed()
                     val content = StatusContent.from(name, data, model, strings) { intent ->
