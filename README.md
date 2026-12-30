@@ -14,6 +14,7 @@ English | [简体中文](README.zh-CN.md)
 - **Progress hiding**: swipe left/right on the collapsed island to switch events, and hide the media progress bar on the status-bar and lock-screen islands independently.
 - **Gestures**: Press feedback is available on the compact island. Swipe expanded cards sideways to dismiss them or up to collapse the panel. Once the swipe-up passes 50 dp, releasing collapses the panel back into the island.
 - **Media card**: always shows playback progress, with seek-by-drag, artwork flip and a dynamic gradient sampled from the album art.
+- **Audio spectrum**: the compact island and expanded player display four frequency bands from the active media session. Pausing freezes the last frame across collapse and expansion.
 - **Island motion**: iOS-style continuous morphing, camera fusion and content fades, with animation presets and custom spring parameters.
 - **Pill icons**: detects dark notification icons in the pill and fixes their tint so they stay visible on the black island.
 

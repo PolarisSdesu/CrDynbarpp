@@ -143,7 +143,7 @@ internal object MediaLayout {
                 }
             }
         }
-        val bars = runCatching { PillBars(loader, unit) }
+        val bars = runCatching { PillBars(loader, unit).apply { install(module, event) } }
             .onFailure { android.util.Log.w("DynamicBar", "PlaybackBars unavailable", it) }.getOrNull()
         val factory = callback { PlayerHost(it as Context, bars) }
         module.hook(card).intercept { chain ->
@@ -158,12 +158,13 @@ internal object MediaLayout {
                 val player = host.player
                 val album = value("albumArt") as? Drawable
                 val active = value("isPlaying") as Boolean
-                host.updateBars(active, album)
                 val cover = album ?: value("appIcon") as? Drawable
                 host.glow.setPlaying(active)
                 player.updateCover(cover, album != null)
-                player.bind(top,
-                    value("track") as? String, value("artist") as? String, active,
+                val track = value("track") as? String
+                val artist = value("artist") as? String
+                host.updateBars(active, album, value("packageName") as? String)
+                player.bind(top, track, artist, active,
                     value("duration") as Long, value("position") as Long, value("positionUpdateTime") as Long,
                     value("playbackSpeed") as Float)
                 player.action = { index ->
@@ -186,6 +187,11 @@ internal object MediaLayout {
 
 // Resolve the same composable, color and artwork input used by IslandTrailing.
 private class PillBars(private val loader: ClassLoader, private val unit: Any) {
+    val spectrum = AudioSpectrum()
+    private val enabled = java.util.concurrent.atomic.AtomicBoolean(true)
+    private val drawing = ThreadLocal<FloatArray>()
+    private val index = ThreadLocal<Int>()
+
     private val base = "com.android.systemui.axdynamicbar.ui.compose."
     private val color = loader.loadClass(base + "AxDynamicBarIslandKt")
         .getDeclaredField("IslandContent").apply { isAccessible = true }.getLong(null)
@@ -198,6 +204,71 @@ private class PillBars(private val loader: ClassLoader, private val unit: Any) {
     private val setContent = viewType.declaredMethods.single {
         it.name.startsWith("setContent") && it.parameterTypes.contentEquals(arrayOf(function))
     }.apply { isAccessible = true }
+
+    fun install(module: XposedModule, event: Class<*>) {
+        val trailing = loader.loadClass(base + "AxDynamicBarIslandKt").declaredMethods.single {
+            it.name.startsWith("IslandTrailing-")
+        }
+        val playing = event.getDeclaredField("isPlaying").apply { isAccessible = true }
+        val album = event.getDeclaredField("albumArt").apply { isAccessible = true }
+        val app = event.getDeclaredField("packageName").apply { isAccessible = true }
+        val callback = loader.loadClass(base + "PlaybackBarsKt\$\$ExternalSyntheticLambda0")
+            .getDeclaredMethod("invoke", Any::class.java)
+        val rectangle = loader.loadClass("androidx.compose.ui.graphics.drawscope.DrawScope")
+            .declaredMethods.single { it.name == "drawRoundRect-ZuiqVtQ\$default" && it.parameterCount == 9 }
+
+        fun disable(error: Throwable) {
+            if (enabled.getAndSet(false)) {
+                spectrum.update(null, false)
+                android.util.Log.w("CrDynbarpp", "Disabled spectrum hooks", error)
+            }
+        }
+
+        module.hook(rectangle).intercept { chain ->
+            val levels = drawing.get() ?: return@intercept chain.proceed()
+            val args = runCatching {
+                val position = chain.getArg(2) as Long
+                val size = chain.getArg(3) as Long
+                val bar = index.get() ?: 0
+                index.set(bar + 1)
+                val bottom = Float.fromBits(position.toInt()) + Float.fromBits(size.toInt())
+                val width = Float.fromBits((size ushr 32).toInt())
+                val height = width + (bottom - width) * levels[bar]
+                chain.args.toTypedArray().apply {
+                    this[2] = (position and -0x100000000L) or ((bottom - height).toRawBits().toLong() and 0xffffffffL)
+                    this[3] = (size and -0x100000000L) or (height.toRawBits().toLong() and 0xffffffffL)
+                }
+            }.onFailure(::disable).getOrNull() ?: return@intercept chain.proceed()
+            chain.proceed(args)
+        }
+        module.hook(callback).intercept { chain ->
+            if (!enabled.get()) return@intercept chain.proceed()
+            val levels = runCatching { spectrum.frame() }.onFailure(::disable).getOrNull()
+                ?: return@intercept chain.proceed()
+            drawing.set(levels)
+            index.set(0)
+            try {
+                chain.proceed()
+            } finally {
+                drawing.remove()
+                index.remove()
+            }
+        }
+        module.hook(trailing).intercept { chain ->
+            val media = chain.getArg(0)
+            if (!enabled.get() || !event.isInstance(media)) return@intercept chain.proceed()
+            val active = runCatching {
+                playing.getBoolean(media).also { spectrum.update(app.get(media) as? String, it) }
+            }.onFailure(::disable).getOrNull() ?: return@intercept chain.proceed()
+            if (active) return@intercept chain.proceed()
+            // Stock IslandTrailing skips the bars entirely when paused.
+            runCatching {
+                draw.invoke(null, color, null, album.get(media), 0f, 0f, 0f, chain.getArg(3), 6)
+            }.onFailure(::disable).getOrElse { return@intercept chain.proceed() }
+            null
+        }
+        android.util.Log.i("CrDynbarpp", "Installed audio spectrum hooks")
+    }
 
     fun create(context: Context) = ctor.newInstance(context) as View
 
@@ -229,72 +300,31 @@ private class PlayerHost(context: Context, private val bars: PillBars?) : FrameL
         addView(player, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
-    private var paused = false
-    private val freeze = Runnable {
-        val live = wave ?: return@Runnable
-        if (!paused || live is android.widget.ImageView || live.width <= 0 || live.height <= 0) return@Runnable
-        // Capture only the ROM bars and detach their animation while paused.
-        runCatching {
-            val bitmap = Bitmap.createBitmap(live.width, live.height, Bitmap.Config.ARGB_8888)
-            live.draw(Canvas(bitmap))
-            val still = android.widget.ImageView(context).apply { setImageBitmap(bitmap) }
-            removeView(live)
-            wave = still
-            addView(still, LayoutParams(bitmap.width, bitmap.height, Gravity.TOP or Gravity.RIGHT))
-        }.onFailure {
-            live.alpha = 1f
-            android.util.Log.w("CrDynbarpp", "Could not freeze playback bars", it)
-        }
-    }
-
-    fun updateBars(active: Boolean, album: Drawable?) {
+    fun updateBars(active: Boolean, album: Drawable?, packageName: String?) {
         val renderer = bars ?: return
         if (disabled) return
-        if (wave != null && artwork === album && paused == !active) return
-        removeCallbacks(freeze)
-        paused = !active
-        val hasLiveFrame = wave != null && wave !is android.widget.ImageView && artwork === album
-        if (wave is android.widget.ImageView) {
-            removeView(wave)
-            wave = null
-        }
         runCatching {
+            renderer.spectrum.update(packageName, active)
+            if (wave != null && artwork === album) return
             val view = wave ?: renderer.create(context)
-            if (!hasLiveFrame) renderer.bind(view, album)
+            renderer.bind(view, album)
             artwork = album
             if (wave == null) {
                 wave = view
                 addView(view, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                     Gravity.TOP or Gravity.RIGHT))
             }
-            // A paused card must never show the live spectrum before its first snapshot.
-            view.alpha = if (paused) 0f else 1f
-            if (paused && view.width > 0 && view.height > 0) post(freeze)
         }.onFailure {
             wave?.let { child -> removeView(child) }
             wave = null
             disabled = true
-            android.util.Log.w("DynamicBar", "Playback bars unavailable", it)
+            android.util.Log.w("CrDynbarpp", "Playback bars unavailable", it)
         }
-    }
-
-    override fun onDetachedFromWindow() {
-        removeCallbacks(freeze)
-        super.onDetachedFromWindow()
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (paused && wave !is android.widget.ImageView) post(freeze)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
         wave?.let {
-            if (paused && it !is android.widget.ImageView && it.width > 0 && it.height > 0) {
-                removeCallbacks(freeze)
-                post(freeze)
-            }
             val dp = resources.displayMetrics.density
             it.scaleX = 1.3f
             it.scaleY = 1.3f
@@ -308,7 +338,6 @@ private class Player(context: Context, private val glow: MediaGlow) : View(conte
     private val dp = resources.displayMetrics.density
     private val paint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    private val trackColor = context.getColor(android.R.color.system_neutral2_700)
     private var textWidth = -1f
     private var visibleTitle = ""
     private var visibleArtist = ""
@@ -551,9 +580,11 @@ private class Player(context: Context, private val glow: MediaGlow) : View(conte
         }
         canvas.drawText(elapsedLabel, MEDIA_INSET, progressY + 4f, paint)
         canvas.drawText(remainingLabel, w - MEDIA_INSET - paint.measureText(remainingLabel), progressY + 4f, paint)
-        paint.color = trackColor
-        canvas.drawRoundRect(trackStart, progressY - 3f, trackEnd, progressY + 3f, 3f, 3f, paint)
+        // Tint the gradient with 20% foreground, then layer 50% for 60% total on the played segment.
         paint.color = foreground
+        paint.alpha = 51
+        canvas.drawRoundRect(trackStart, progressY - 3f, trackEnd, progressY + 3f, 3f, 3f, paint)
+        paint.alpha = 128
         canvas.drawRoundRect(trackStart, progressY - 3f, trackStart + progress * (trackEnd - trackStart),
             progressY + 3f, 3f, 3f, paint)
         paint.color = foreground

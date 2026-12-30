@@ -54,6 +54,7 @@
     <string name="interaction">交互</string>
     <string name="progress">进度条</string>
     <string name="remote_ready">远程配置已连接</string>
+    <string name="github_repository">GitHub 仓库</string>
     <string name="maintenance">维护</string>
     <string name="collapse">收起</string>
     <string name="languages">语言</string>

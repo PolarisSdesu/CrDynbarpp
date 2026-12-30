@@ -54,6 +54,7 @@
     <string name="interaction">Interaction</string>
     <string name="progress">Progress bars</string>
     <string name="remote_ready">Remote settings connected</string>
+    <string name="github_repository">GitHub repository</string>
     <string name="maintenance">Maintenance</string>
     <string name="collapse">Collapse</string>
     <string name="languages">Languages</string>

@@ -1,6 +1,9 @@
 package com.polariss.crdynbarpp
 
 import android.app.LocaleManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.LocaleList
 import androidx.compose.foundation.background
@@ -227,6 +230,17 @@ class MainActivity : ComponentActivity() {
                         color = statusColor, fontSize = 14.sp)
                 }
                 Text("com.android.systemui", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
+                top.yukonga.miuix.kmp.preference.ArrowPreference(
+                    title = stringResource(R.string.github_repository),
+                    onClick = {
+                        val uri = Uri.parse("https://github.com/PolarisSdesu/CrDynbarpp")
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(this@MainActivity, uri.toString(), Toast.LENGTH_LONG).show()
+                        }
+                    },
+                )
             }
         }
         val localeManager = getSystemService(LocaleManager::class.java)
