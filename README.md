@@ -1,44 +1,69 @@
-# CrDynbarpp
+# CrDynbar++
 
-CrDynbarpp 是面向 crDroid Dynamic Bar 的 Xposed 模块。它在 SystemUI 中调整状态栏小岛、锁屏小岛及展开卡片的布局和交互，并提供基于 miuix 的设置界面。
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+![Android](https://img.shields.io/badge/Android-14%2B-3DDC84?logo=android&logoColor=white)
+![libXposed](https://img.shields.io/badge/libXposed-API%20102-3F51B5)
+![Target](https://img.shields.io/badge/target-crDroid%20Dynamic%20Bar-6E56CF)
 
-## 功能
+English | [简体中文](README.zh-CN.md)
 
-- 折叠态左右滑动切换事件，可分别隐藏状态栏和锁屏的媒体进度条。
-- 展开卡片支持按压反馈、横滑清理和上滑折叠。上滑超过 50 dp 后松手，面板回到小岛。
-- 媒体卡片始终显示播放进度，支持拖动定位、封面翻面和随封面取色的动态渐变。
-- 支持简体中文、繁体中文、英语、日语和韩语，以及动画预设和自定义弹簧参数。远程配置连接后，设置可实时同步。
+**CrDynbar++** is an Xposed module for the crDroid Dynamic Bar (`com.android.systemui.axdynamicbar`). It adjusts the status-bar island, lock-screen island and expanded cards inside the SystemUI process, and ships a miuix-based Compose settings app. Configuration changes apply live — no SystemUI restart required.
 
-## 安装和适配
+## Features
 
-应用包名为 `com.polariss.crdynbarpp`。从旧版 Dynbar++ 迁移时，请先停用旧模块，再启用 CrDynbarpp 并重新配置。
+- **Progress hiding**: swipe left/right on the collapsed island to switch events, and hide the media progress bar on the status-bar and lock-screen islands independently.
+- **Gestures**: Press feedback is available on the compact island. Swipe expanded cards sideways to dismiss them or up to collapse the panel. Once the swipe-up passes 50 dp, releasing collapses the panel back into the island.
+- **Media card**: always shows playback progress, with seek-by-drag, artwork flip and a dynamic gradient sampled from the album art.
+- **Island motion**: iOS-style continuous morphing, camera fusion and content fades, with animation presets and custom spring parameters.
+- **Pill icons**: detects dark notification icons in the pill and fixes their tint so they stay visible on the black island.
 
-需要 Android 14 或更高版本、支持 libXposed API 102 的框架，以及带有 `com.android.systemui.axdynamicbar` 的 crDroid 系统。模块依赖 ROM 中的类名和 R8 合成分支，升级 ROM 后可能需要重新适配。
+The interface and island card labels can use separate languages. Choose English, Simplified Chinese, Traditional Chinese, Japanese, Korean or the system default.
 
-1. 安装 APK，在 Xposed 管理器中启用 CrDynbarpp，作用域选择系统界面（`com.android.systemui`）。
-2. 重启 SystemUI 或重启设备，让框架加载模块。设置页的重启按钮需要 Root 权限。
-3. 打开 CrDynbarpp 调整设置。出现“仅本地保存 · 未同步”时，检查模块和框架的连接。
+The module subscribes to configuration changes through libXposed RemotePreferences, so settings sync in real time once connected.
 
-## 构建
+## Requirements
 
-使用 JDK 17、Android SDK Platform 37 和仓库内的 Gradle Wrapper。依赖版本集中在 `gradle/libs.versions.toml`。Windows 下将 `./gradlew` 换成 `.\gradlew.bat`。
+- Android 14 or newer (minSdk 34).
+- An Xposed framework supporting libXposed API 102 (e.g. LSPosed).
+- A crDroid build with `com.android.systemui.axdynamicbar`.
+
+The module resolves ROM classes and R8 synthetic branches by string name. These names can change on ROM updates and may require re-adaptation.
+
+## Installation
+
+The package is `com.polariss.crdynbarpp`. Disable the old module before enabling this version and configure it again.
+
+1. Install the APK, enable CrDynbar++ in your Xposed manager and select System UI (`com.android.systemui`) as the scope.
+2. Restart SystemUI or reboot so the framework loads the module. The restart button in the settings app requires root.
+3. Open CrDynbar++ and adjust the settings. If you see "Saved locally · Not synced", check the module-framework connection.
+
+## Building
+
+Requires JDK 17, Android SDK Platform 37 and the bundled Gradle Wrapper. Dependency versions are centralized in `gradle/libs.versions.toml`.
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
-安装包位于 `app/build/outputs/apk/release/app-release.apk`。当前 Release 启用 R8 并使用本地调试密钥签名，适合本地侧载。覆盖安装要求签名一致。
+The APK is written to `app/build/outputs/apk/release/app-release.apk`. Release builds enable R8 and are signed with a local debug key, suitable for local sideloading. Over-installing requires matching signatures.
 
-## 源码结构
+## Source layout
 
-- `app/src/main/java/com/polariss/crdynbarpp/` 包含设置页、远程配置和 SystemUI Hook。入口为 `DynbarModule.kt`。
-- `app/src/main/resources/META-INF/xposed/` 声明模块入口、作用域和 API 版本。
-- `app/src/test/` 包含 JVM 单元测试。手势和界面效果需要在目标 ROM 上验证。
+- `app/src/main/java/com/polariss/crdynbarpp/` — settings app, remote preferences and SystemUI hooks. Entry point: `DynbarModule.kt`.
+- `app/src/main/resources/META-INF/xposed/` — module entry, scope and API version declarations.
+- `app/src/test/` — JVM unit tests. Gesture and UI behavior needs verification on a target ROM.
+- `ota-analysis/` — reference notes from static analysis of a MIUI island plugin (swipe thresholds, direction mapping, fade curves).
 
-排查加载问题时可使用 `adb logcat -s CrDynbarpp LSPosedFramework`。
+## Troubleshooting
 
-## 许可证
+Hook-side logging uses the `CrDynbar++` tag. On failure each hook degrades gracefully and disables itself, so SystemUI never crashes because of this module:
 
-项目原创代码采用 [MIT 许可证](LICENSE)。
+```sh
+adb logcat -s CrDynbar++ LSPosedFramework
+```
 
-媒体输出切换按钮使用 Google [Material Icons Cast](https://github.com/google/material-design-icons/blob/master/src/hardware/cast/materialicons/24px.svg)，采用 [Apache License 2.0](LICENSES/Apache-2.0.txt)。
+## License
+
+Original project code is licensed under the [MIT license](LICENSE).
+
+The media output switch button uses Google's [Material Icons Cast](https://github.com/google/material-design-icons/blob/master/src/hardware/cast/materialicons/24px.svg), licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt).

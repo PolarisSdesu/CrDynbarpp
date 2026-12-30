@@ -8,3 +8,7 @@
 *.apk binary
 *.png binary
 *.webp binary
+
+# Keep local ROM research out of source releases.
+ota-analysis export-ignore
+AGENTS.md export-ignore
