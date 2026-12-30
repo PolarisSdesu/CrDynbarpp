@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="96" alt="CrDynbar++"></p>
+<p align="left"><img src="docs/icon.png" width="96" alt="CrDynbar++"></p>
 
 # CrDynbar++
 
