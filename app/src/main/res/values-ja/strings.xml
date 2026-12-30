@@ -53,7 +53,6 @@
     <string name="island">ダイナミックバー</string>
     <string name="interaction">操作</string>
     <string name="progress">進行バー</string>
-    <string name="remote_ready">リモート設定に接続済み</string>
     <string name="github_repository">GitHub リポジトリ</string>
     <string name="maintenance">メンテナンス</string>
     <string name="collapse">折りたたみ</string>

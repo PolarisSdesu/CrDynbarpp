@@ -6,8 +6,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.LocaleList
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -26,7 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.libxposed.service.XposedService
@@ -217,31 +222,35 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun ModulePage(onAction: (Int) -> Unit) {
         val version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
-        val statusColor = if (remote) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
-        Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.app_name), Modifier.weight(1f), fontSize = 22.sp)
+        Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Image(
+                    painter = painterResource(R.drawable.island_mark),
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp)
+                        .background(colorResource(R.color.island_blue), RoundedCornerShape(14.dp))
+                        .scale(1.5f),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.app_name), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Text(version, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 14.sp)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(8.dp).background(statusColor, CircleShape))
-                    Text(stringResource(if (remote) R.string.remote_ready else R.string.local_only),
-                        color = statusColor, fontSize = 14.sp)
-                }
-                Text("com.android.systemui", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
-                top.yukonga.miuix.kmp.preference.ArrowPreference(
-                    title = stringResource(R.string.github_repository),
-                    onClick = {
-                        val uri = Uri.parse("https://github.com/PolarisSdesu/CrDynbarpp")
-                        try {
-                            startActivity(Intent(Intent.ACTION_VIEW, uri))
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(this@MainActivity, uri.toString(), Toast.LENGTH_LONG).show()
-                        }
-                    },
-                )
             }
+        }
+        val repository = "github.com/PolarisSdesu/CrDynbarpp"
+        Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), insideMargin = PaddingValues(0.dp)) {
+            top.yukonga.miuix.kmp.preference.ArrowPreference(
+                title = stringResource(R.string.github_repository),
+                summary = repository,
+                onClick = {
+                    val uri = Uri.parse("https://$repository")
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(this@MainActivity, uri.toString(), Toast.LENGTH_LONG).show()
+                    }
+                },
+            )
         }
         val localeManager = getSystemService(LocaleManager::class.java)
         val applicationLanguage = Language.fromTag(localeManager.applicationLocales[0]?.toLanguageTag())

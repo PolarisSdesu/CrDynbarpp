@@ -53,7 +53,6 @@
     <string name="island">다이내믹 바</string>
     <string name="interaction">상호작용</string>
     <string name="progress">진행 표시줄</string>
-    <string name="remote_ready">원격 설정 연결됨</string>
     <string name="github_repository">GitHub 저장소</string>
     <string name="maintenance">유지 관리</string>
     <string name="collapse">접기</string>

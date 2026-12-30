@@ -3,6 +3,7 @@
 
     <application
         android:name=".DynbarApp"
+        android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:description="@string/module_description"

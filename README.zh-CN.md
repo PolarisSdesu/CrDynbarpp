@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="96" alt="CrDynbar++"></p>
+
 # CrDynbar++
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
@@ -46,7 +48,9 @@ CrDynbar++ 是面向 crDroid Dynamic Bar（`com.android.systemui.axdynamicbar`�
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
-安装包位于 `app/build/outputs/apk/release/app-release.apk`。当前 Release 启用 R8 并使用本地调试密钥签名，适合本地侧载。覆盖安装要求签名一致。
+Release 构建使用 R8。存在 `$GRADLE_USER_HOME/crdynbarpp/signing.properties` 时，Gradle 使用别名 `key0` 签名。Gradle 用户目录默认为 `~/.gradle`。在本地配置文件中填写密钥库绝对路径 `storeFile`、密钥库密码 `storePassword` 和私钥密码 `keyPassword`。Windows 路径请使用正斜杠。
+
+签名后的 APK 位于 `app/build/outputs/apk/release/app-release.apk`。缺少本地配置时，Gradle 生成未签名的 `app-release-unsigned.apk`。覆盖安装要求签名一致。
 
 ## 源码结构
 

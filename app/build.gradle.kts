@@ -1,7 +1,13 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val signingFile = gradle.gradleUserHomeDir.resolve("crdynbarpp/signing.properties")
+val releaseCredentials = providers.fileContents(layout.file(providers.provider { signingFile })).asText.orNull
+    ?.let { text -> Properties().apply { load(text.reader()) } }
 
 android {
     namespace = "com.polariss.crdynbarpp"
@@ -20,6 +26,17 @@ android {
         localeFilters += listOf("en", "zh-rCN", "zh-rTW", "ja", "ko")
     }
 
+    signingConfigs {
+        if (releaseCredentials != null) {
+            create("release") {
+                storeFile = file(releaseCredentials.getValue("storeFile"))
+                storePassword = releaseCredentials.getValue("storePassword") as String
+                keyAlias = "key0"
+                keyPassword = releaseCredentials.getValue("keyPassword") as String
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -28,7 +45,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

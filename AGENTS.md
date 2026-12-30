@@ -36,6 +36,6 @@ Unit tests are pure JVM (JUnit 4, no Robolectric, no device). Android types are 
 
 ## Gotchas
 
-- Release builds are minified (R8) but signed with the **debug** keystore — intentional sideload workflow, don't "fix".
+- Release builds use R8 and sign with alias `key0` via local `$GRADLE_USER_HOME/crdynbarpp/signing.properties`. Without that file the APK is unsigned. Keep signing credentials outside Git.
 - Update user-facing strings in all five locale resource sets.
 - Hook-side logs use tag `CrDynbar++`; filter logcat with it when verifying hooks on a device.

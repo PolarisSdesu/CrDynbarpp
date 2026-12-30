@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="96" alt="CrDynbar++"></p>
+
 # CrDynbar++
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
@@ -46,7 +48,9 @@ Requires JDK 17, Android SDK Platform 37 and the bundled Gradle Wrapper. Depende
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
-The APK is written to `app/build/outputs/apk/release/app-release.apk`. Release builds enable R8 and are signed with a local debug key, suitable for local sideloading. Over-installing requires matching signatures.
+Release builds use R8 and sign with alias `key0` when `$GRADLE_USER_HOME/crdynbarpp/signing.properties` exists. The default Gradle user home is `~/.gradle`. Set `storeFile` to the absolute keystore path and supply `storePassword` and `keyPassword` in that local file. Use forward slashes in Windows paths.
+
+The signed APK is written to `app/build/outputs/apk/release/app-release.apk`. Without the local file, Gradle produces `app-release-unsigned.apk`. Updates require matching signatures.
 
 ## Source layout
 
